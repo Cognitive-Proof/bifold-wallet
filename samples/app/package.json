@@ -32,7 +32,7 @@
     "@credo-ts/push-notifications": "0.7.1",
     "@credo-ts/question-answer": "0.7.0",
     "@credo-ts/react-native": "0.7.0",
-    "@credo-ts/webvh": "0.7.0",
+    "@credo-ts/webvh": "0.7.5",
     "@expo/app-integrity": "~57.0.1",
     "@formatjs/intl-datetimeformat": "~6.18.2",
     "@formatjs/intl-displaynames": "~6.8.13",
