@@ -24,7 +24,8 @@ import { useTheme } from '../contexts/theme'
 import { BifoldError } from '../types/error'
 import { ContactStackParams, Screens, TabStacks } from '../types/navigators'
 import { ModalUsage } from '../types/remove'
-import { formatTime, getConnectionName, useConnectionImageUrl } from '../utils/helpers'
+import type { BifoldAgent } from '../utils/agent'
+import { formatTime, getConnectionName, removeConnection, useConnectionImageUrl } from '../utils/helpers'
 import { testIdWithKey } from '../utils/testable'
 import { TOKENS, useServices } from '../container-api'
 import { toImageSource } from '../utils/credential'
@@ -176,7 +177,7 @@ const ContactDetails: React.FC<ContactDetailsProps> = ({ route }) => {
         ...proofs.map((proof: any) => agent.modules.didcomm.proofs.deleteById(proof.id)),
         ...offers.map((offer: any) => agent.modules.didcomm.credentials.deleteById(offer.id)),
         ...basicMessages.map((msg: any) => agent.modules.didcomm.basicMessages.deleteById(msg.id)),
-        agent.modules.didcomm.connections.deleteById(connection.id),
+        removeConnection(agent as BifoldAgent, connection),
       ])
 
       const failed = results.filter((result) => result.status === 'rejected')

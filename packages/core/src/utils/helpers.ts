@@ -278,13 +278,40 @@ export function getConnectionName(
   connection: DidCommConnectionRecord | undefined,
   alternateContactNames: Record<string, string>
 ): string {
-  return (
-    (connection?.id && alternateContactNames[connection?.id]) ||
-    connection?.theirLabel ||
-    connection?.alias ||
-    connection?.id ||
-    ''
-  )
+  const alternateName = connection?.id && alternateContactNames[connection.id]
+
+  // A DIDComm v2 invitation has no label: Credo stores the invitation's goal as `theirLabel`, so an alias
+  // is the better name, and the peer's DID the last resort before the record id.
+  if (connection?.didcommVersion === 'v2') {
+    return (
+      alternateName || connection.alias || connection.theirLabel || shortenDid(connection.theirDid) || connection.id
+    )
+  }
+
+  return alternateName || connection?.theirLabel || connection?.alias || connection?.id || ''
+}
+
+/**
+ * Shortens a DID for display, for example `did:peer:4zQmXv…k7Lp`
+ */
+export function shortenDid(did?: string): string | undefined {
+  if (!did) return undefined
+  const separator = did.lastIndexOf(':')
+  const method = did.slice(0, separator + 1)
+  const identifier = did.slice(separator + 1)
+  return identifier.length > 12 ? `${method}${identifier.slice(0, 6)}…${identifier.slice(-4)}` : did
+}
+
+/**
+ * Removes a DIDComm connection. A DIDComm v2 connection is hung up first, so the peer learns that it's gone.
+ */
+export async function removeConnection(agent: BifoldAgent, connection: DidCommConnectionRecord): Promise<void> {
+  const { connections } = agent.modules.didcomm
+  if (connection.didcommVersion === 'v2') {
+    await connections.hangup({ connectionId: connection.id, deleteAfterHangup: true })
+    return
+  }
+  await connections.deleteById(connection.id)
 }
 
 export function useCredentialConnectionLabel(
@@ -1100,7 +1127,8 @@ export const connectFromInvitation = async (
     throw new Error('Could not parse invitation from URL')
   }
 
-  if (implicitInvitations) {
+  // An out-of-band 2.0 invitation has no handshake protocols, so it is never an implicit invitation
+  if (implicitInvitations && !invitation.v2Invitation) {
     try {
       if (invitation.getDidServices().length > 0) {
         const did = parseDid(invitation.getDidServices()[0])
@@ -1127,8 +1155,7 @@ export const connectFromInvitation = async (
 const processBetaUrlIfRequired = (uri: string): string => {
   let aUrl = uri
 
-  // _oob is a beta query param, not supported by Credo.
-  aUrl = uri.replace('_oob', 'oob')
+  // `_oob` needs no rewrite: it's the query parameter of out-of-band 2.0 invitations, and Credo reads it.
 
   // _url is a beta query param, not supported by Credo.
   if (uri.includes('_url')) {
@@ -1217,7 +1244,9 @@ export const connectFromScanOrDeepLink = async (
  */
 export const createConnectionInvitation = async (agent: BifoldAgent | undefined, goalCode?: string) => {
   const didcomm = (agent as any)?.modules?.didcomm ?? (agent as any)
-  const record = await didcomm?.oob?.createInvitation?.({ goalCode })
+  // The wallet's own invitations stay DIDComm v1, which every peer can read. With DIDComm v2 enabled Credo
+  // would otherwise create an out-of-band 2.0 invitation.
+  const record = await didcomm?.oob?.createInvitation?.({ goalCode, didCommVersion: 'v1' })
   if (!record) {
     throw new Error('Could not create new invitation')
   }

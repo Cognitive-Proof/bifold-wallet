@@ -23,13 +23,14 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
   const [agent, setAgent] = useState<Agent | null>(null)
   const agentInstanceRef = useRef<Agent | null>(null)
   const [store, dispatch] = useStore()
-  const [cacheSchemas, cacheCredDefs, logger, indyLedgers, bridge] = useServices([
+  const [cacheSchemas, cacheCredDefs, logger, indyLedgers, bridge, , config] = useServices([
     TOKENS.CACHE_SCHEMAS,
     TOKENS.CACHE_CRED_DEFS,
     TOKENS.UTIL_LOGGER,
     TOKENS.UTIL_LEDGERS,
     TOKENS.UTIL_AGENT_BRIDGE,
     TOKENS.UTIL_REFRESH_ORCHESTRATOR,
+    TOKENS.CONFIG,
   ])
 
   const restartExistingAgent = useCallback(
@@ -60,6 +61,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
           walletSecret,
           indyNetworks: indyLedgers,
           mediatorInvitationUrl: mediatorUrl,
+          enableDidCommV2: config.enableDidCommV2,
           txnCache: {
             capacity: 1000,
             expiryOffsetMs: 1000 * 60 * 60 * 24 * 7,
@@ -75,7 +77,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
 
       return newAgent
     },
-    [logger, indyLedgers]
+    [logger, indyLedgers, config.enableDidCommV2]
   )
 
   const migrateIfRequired = useCallback(

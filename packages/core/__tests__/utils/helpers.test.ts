@@ -12,7 +12,9 @@ import {
   formatTime,
   getAttributeFormats,
   getConnectionName,
+  removeConnection,
   removeExistingInvitationsById,
+  shortenDid,
   schemaIdFromRestrictions,
   b64decode,
   b64encode,
@@ -128,6 +130,7 @@ describe('createConnectionInvitation', () => {
     const result = await createConnectionInvitation(agent, 'aries.foo')
 
     expect(result).toMatchSnapshot()
+    expect(agent!.modules.oob.createInvitation).toHaveBeenCalledWith({ goalCode: 'aries.foo', didCommVersion: 'v1' })
   })
 
   test('Create connection throws', async () => {
@@ -228,6 +231,56 @@ describe('getConnectionName', () => {
 
     const result = getConnectionName(connection as unknown as DidCommConnectionRecord, alternateContactNames)
     expect(result).toBe('')
+  })
+  test('DIDComm v2 connection prefers its alias over theirLabel', async () => {
+    const connection = { id: '1', didcommVersion: 'v2', theirLabel: 'issue-credential', alias: 'Mikey' }
+
+    const result = getConnectionName(connection as unknown as DidCommConnectionRecord, {})
+    expect(result).toBe('Mikey')
+  })
+  test('DIDComm v2 connection with an alternate name', async () => {
+    const connection = { id: '1', didcommVersion: 'v2', alias: 'Mikey' }
+
+    const result = getConnectionName(connection as unknown as DidCommConnectionRecord, { '1': 'Mikeroni' })
+    expect(result).toBe('Mikeroni')
+  })
+  test('DIDComm v2 connection without a label or alias shows the shortened DID', async () => {
+    const connection = { id: '1', didcommVersion: 'v2', theirDid: 'did:peer:4zQmXvAbCdEfGhIjk7Lp' }
+
+    const result = getConnectionName(connection as unknown as DidCommConnectionRecord, {})
+    expect(result).toBe('did:peer:4zQmXv…k7Lp')
+  })
+})
+
+describe('shortenDid', () => {
+  test('keeps a short DID as it is', () => {
+    expect(shortenDid('did:key:z6Mk')).toBe('did:key:z6Mk')
+  })
+  test('returns undefined without a DID', () => {
+    expect(shortenDid(undefined)).toBeUndefined()
+  })
+})
+
+describe('removeConnection', () => {
+  test('hangs up a DIDComm v2 connection and deletes it', async () => {
+    const hangup = jest.fn().mockResolvedValue(undefined)
+    const deleteById = jest.fn().mockResolvedValue(undefined)
+    const agent = { modules: { didcomm: { connections: { hangup, deleteById } } } }
+
+    await removeConnection(agent as any, { id: '1', didcommVersion: 'v2' } as unknown as DidCommConnectionRecord)
+
+    expect(hangup).toHaveBeenCalledWith({ connectionId: '1', deleteAfterHangup: true })
+    expect(deleteById).not.toHaveBeenCalled()
+  })
+  test('deletes a DIDComm v1 connection', async () => {
+    const hangup = jest.fn()
+    const deleteById = jest.fn().mockResolvedValue(undefined)
+    const agent = { modules: { didcomm: { connections: { hangup, deleteById } } } }
+
+    await removeConnection(agent as any, { id: '1', didcommVersion: 'v1' } as unknown as DidCommConnectionRecord)
+
+    expect(deleteById).toHaveBeenCalledWith('1')
+    expect(hangup).not.toHaveBeenCalled()
   })
 })
 

@@ -27,6 +27,7 @@ import {
   DidCommDifPresentationExchangeProofFormatService,
   DidCommModule,
   DidCommMediatorPickupStrategy,
+  type DidCommVersion,
 } from '@credo-ts/didcomm'
 
 import { IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
@@ -46,6 +47,7 @@ interface GetAgentModulesOptions {
   walletSecret: WalletSecret
   indyNetworks: IndyVdrPoolConfig[]
   mediatorInvitationUrl?: string
+  enableDidCommV2?: boolean
   txnCache?: { capacity: number; expiryOffsetMs: number; path?: string }
 }
 
@@ -59,6 +61,7 @@ const mdocTrustedCertificate = Config.MDOC_TRUSTED_CERTIFICATE_BASE64
  * Constructs the modules to be used in the agent setup
  * @param indyNetworks
  * @param mediatorInvitationUrl determine which mediator to use
+ * @param enableDidCommV2 speak DIDComm v2 next to DIDComm v1
  * @param txnCache optional local cache config for indyvdr
  * @returns modules to be used in agent setup
  */
@@ -66,8 +69,11 @@ export function getAgentModules({
   walletSecret,
   indyNetworks,
   mediatorInvitationUrl,
+  enableDidCommV2 = false,
   txnCache,
 }: GetAgentModulesOptions) {
+  const didcommVersions: DidCommVersion[] = enableDidCommV2 ? ['v1', 'v2'] : ['v1']
+
   if (txnCache) {
     // TODO: Not a function?
     // indyVdr.setLedgerTxnCache({
@@ -96,6 +102,7 @@ export function getAgentModules({
       networks: indyNetworks as [IndyVdrPoolConfig],
     }),
     didcomm: new DidCommModule({
+      didcommVersions,
       connections: {
         autoAcceptConnections: true,
       },
@@ -125,7 +132,9 @@ export function getAgentModules({
       },
       mediationRecipient: {
         mediatorInvitationUrl: mediatorInvitationUrl,
+        // Credo uses Message Pickup 4.0 in live mode instead for a Coordinate Mediation 2.0 mediator
         mediatorPickupStrategy: DidCommMediatorPickupStrategy.Implicit,
+        mediationProtocolVersions: didcommVersions,
       },
     }),
     dcql: new DcqlModule(),

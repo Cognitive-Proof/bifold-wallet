@@ -53,6 +53,11 @@ export interface Config {
   showGenericErrors?: boolean
   enableFullScreenErrorModal?: boolean
   enableHardwareBackedHolderBinding?: boolean
+  /**
+   * Speak DIDComm v2 next to DIDComm v1: accept out-of-band 2.0 invitations, make v2 connections and use
+   * Coordinate Mediation 2.0 with a mediator that offers it. Existing v1 contacts keep working. Default: false.
+   */
+  enableDidCommV2?: boolean
   customAutoLockTimes?: {
     default: AutoLockTimer
     values: [AutoLockTimer, ...AutoLockTimer[]]
