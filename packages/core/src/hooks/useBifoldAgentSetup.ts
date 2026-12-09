@@ -96,13 +96,13 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
     async (newAgent: Agent) => {
       const poolService: IndyVdrPoolService = newAgent.dependencyManager.resolve(IndyVdrPoolService) // Maybe should resolve differently
       cacheCredDefs.forEach(async ({ did, id }) => {
-        const pool = await poolService.getPoolForDid(newAgent.context, did)
+        const pool = poolService.getPoolForDid(did)
         const credDefRequest = new GetCredentialDefinitionRequest({ credentialDefinitionId: id })
         await pool.pool.submitRequest(credDefRequest)
       })
 
       cacheSchemas.forEach(async ({ did, id }) => {
-        const pool = await poolService.getPoolForDid(newAgent.context, did)
+        const pool = poolService.getPoolForDid(did)
         const schemaRequest = new GetSchemaRequest({ schemaId: id })
         await pool.pool.submitRequest(schemaRequest)
       })

@@ -9,12 +9,11 @@ import type {
 import { Mdoc, MdocRecord, TypedArrayEncoder } from '@credo-ts/core'
 import moment from 'moment'
 
-import { Hasher, SdJwtVcRecord, ClaimFormat, JsonTransformer } from '@credo-ts/core'
+import { Hasher, SdJwtVcRecord, ClaimFormat, JsonTransformer, type Kms } from '@credo-ts/core'
 import { decodeSdJwtSync, getClaimsSync } from '@sd-jwt/decode'
 import { CredentialForDisplayId } from './types'
 import { detectImageMimeType, formatDate, getHostNameFromUrl, isDateString, sanitizeString } from './utils/utils'
 import { getOpenId4VcCredentialMetadata } from './metadata'
-import { Jwk } from '@credo-ts/core/build/modules/kms/jwk/jwk.mjs'
 import { OpenIDCredentialRecord } from './credentialRecord'
 import { findLocalizedDisplay } from '../../utils/localizedDisplay'
 
@@ -257,7 +256,7 @@ export interface CredentialMetadata {
   issuedAt?: string
 }
 
-function safeCalculateJwkThumbprint(jwk: Jwk): string | undefined {
+function safeCalculateJwkThumbprint(jwk: Kms.Jwk): string | undefined {
   try {
     const thumbprint = TypedArrayEncoder.toBase64Url(
       Hasher.hash(
@@ -285,7 +284,7 @@ export function filterAndMapSdJwtKeys(sdJwtVcPayload: Record<string, unknown>) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { _sd_alg, _sd_hash, iss, vct, cnf, iat, exp, nbf, ...visibleProperties } = sdJwtVcPayload as SdJwtVcPayload
 
-  const holder = (cnf.kid ?? cnf.jwk) ? safeCalculateJwkThumbprint(cnf.jwk as Jwk) : undefined
+  const holder = (cnf.kid ?? cnf.jwk) ? safeCalculateJwkThumbprint(cnf.jwk as Kms.Jwk) : undefined
   const credentialMetadata: CredentialMetadata = {
     type: vct,
     issuer: iss,
@@ -319,14 +318,13 @@ function getCredentialAttributeOrder(openId4VcMetadata?: OpenId4VcCredentialMeta
   return openId4VcMetadata?.credential.order
 }
 
+const sdJwtHasher = (data: string | ArrayBuffer, alg: string) =>
+  Hasher.hash(typeof data === 'string' ? data : new Uint8Array(data), alg)
+
 export function getCredentialForDisplay(credentialRecord: OpenIDCredentialRecord): W3cCredentialDisplay {
   if (credentialRecord instanceof SdJwtVcRecord) {
-    const { disclosures, jwt } = decodeSdJwtSync(credentialRecord.firstCredential.compact, (data, alg) =>
-      Hasher.hash(data, alg)
-    )
-    const decodedPayload: Record<string, unknown> = getClaimsSync(jwt.payload, disclosures, (data, alg) =>
-      Hasher.hash(data, alg)
-    )
+    const { disclosures, jwt } = decodeSdJwtSync(credentialRecord.firstCredential.compact, sdJwtHasher)
+    const decodedPayload: Record<string, unknown> = getClaimsSync(jwt.payload, disclosures, sdJwtHasher)
 
     const openId4VcMetadata = getOpenId4VcCredentialMetadata(credentialRecord)
     const issuerDisplay = getOpenId4VcIssuerDisplay(openId4VcMetadata)

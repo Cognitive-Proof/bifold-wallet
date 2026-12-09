@@ -14,10 +14,11 @@ export async function verifyCredentialStatus(rec: AnyCred, logger?: BifoldLogger
   try {
     // Only Sd-JWT creds have compactSdJwtVc in this codebase
     if (!('compactSdJwtVc' in rec)) return RefreshStatus.Valid
+    const sdJwtRecord = rec as SdJwtVcRecord
 
     logger?.info(`[Verifier] Verifying credential status for Sd-JWT credential: ${rec.id}`)
 
-    const ref = getStatusListFromJWT(rec.firstCredential.compact)
+    const ref = getStatusListFromJWT(sdJwtRecord.firstCredential.compact)
     const res = await fetch(ref.uri)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const jwt = await res.text()

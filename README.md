@@ -49,7 +49,7 @@ The Bifold Wallet is a user-friendly mobile agent that is built with React Nativ
 Key points to note:
 
 - Bifold uses the OWF Credo-ts library, which in turn uses Rust libraries.
-- Credo provides the digital credential domain specific layer for Bifold - [features](https://github.com/openwallet-foundation/credo-ts#features) 
+- Credo provides the digital credential domain specific layer for Bifold - [features](https://github.com/openwallet-foundation/credo-ts#features)
 - Bifold relies on a mediator for DIDComm protocols because mobile devices don't have a fixed IP address and often don't accept inbound network connections. The mediator, a service that runs on a server with a fixed IP address, relays messages between an agent and Bifold. The mediator is configured within the Bifold app. A mediator is not required for OID4VCI flows.
 
 ### Supported Specifications
@@ -125,14 +125,14 @@ Since this is a mobile development project, this project is primarily developed 
 4.  Install Node (use the version from the GitHub Actions)
 
     ```sh
-    nvm install 20.19.2
+    nvm install 22.23.5
     ```
 
     Activate node version by adding the following to your `~/.zshrc`
 
     ```sh
     source $(brew --prefix nvm)/nvm.sh
-    nvm use 20.19.2
+    nvm use 22.23.5
     ```
 
 5.  Install Yarn

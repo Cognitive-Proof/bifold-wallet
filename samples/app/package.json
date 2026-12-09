@@ -19,20 +19,18 @@
     "start": "react-native start --reset-cache"
   },
   "dependencies": {
-    "@animo-id/expo-secure-environment": "0.1.5",
+    "@animo-id/expo-secure-environment": "0.3.0",
     "@babel/runtime": "~7.27.0",
     "@bifold/core": "3.1.6",
     "@bifold/oca": "3.1.6",
     "@bifold/react-hooks": "3.1.6",
-    "@credo-ts/anoncreds": "0.7.0",
-    "@credo-ts/askar": "0.7.0",
-    "@credo-ts/core": "0.7.0",
-    "@credo-ts/indy-vdr": "0.7.0",
-    "@credo-ts/openid4vc": "0.7.0",
-    "@credo-ts/push-notifications": "0.7.1",
-    "@credo-ts/question-answer": "0.7.0",
-    "@credo-ts/react-native": "0.7.0",
-    "@credo-ts/webvh": "0.7.0",
+    "@credo-ts/anoncreds": "0.8.0-alpha-20261203095846",
+    "@credo-ts/askar": "0.8.0-alpha-20261203095846",
+    "@credo-ts/core": "0.8.0-alpha-20261203095846",
+    "@credo-ts/indy-vdr": "0.8.0-alpha-20261117134637",
+    "@credo-ts/openid4vc": "0.8.0-alpha-20261203095846",
+    "@credo-ts/react-native": "0.8.0-alpha-20261203095846",
+    "@credo-ts/webvh": "0.8.0-alpha-20261203095846",
     "@expo/app-integrity": "~57.0.1",
     "@formatjs/intl-datetimeformat": "~6.18.2",
     "@formatjs/intl-displaynames": "~6.8.13",
@@ -130,7 +128,7 @@
     "typescript": "~5.9.2"
   },
   "engines": {
-    "node": ">=20.19.2 <21.0.0",
+    "node": ">=22.0.0",
     "yarn": "4.9.2"
   },
   "packageManager": "yarn@4.9.2",

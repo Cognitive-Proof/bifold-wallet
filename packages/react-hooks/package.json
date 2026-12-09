@@ -31,9 +31,8 @@
     "rxjs": "^7.2.0"
   },
   "devDependencies": {
-    "@credo-ts/core": "0.7.0",
-    "@credo-ts/didcomm": "0.7.0",
-    "@credo-ts/question-answer": "0.7.0",
+    "@credo-ts/core": "0.8.0-alpha-20261203095846",
+    "@credo-ts/didcomm": "0.8.0-alpha-20261203095846",
     "@jest/types": "^29.6.3",
     "@types/jest": "^29.5.12",
     "@types/react": "~19.2.18",
@@ -43,9 +42,8 @@
     "typescript": "~5.3.3"
   },
   "peerDependencies": {
-    "@credo-ts/core": "0.7.0",
-    "@credo-ts/didcomm": "0.7.0",
-    "@credo-ts/question-answer": "0.7.0",
+    "@credo-ts/core": "0.8.0-alpha-20261203095846",
+    "@credo-ts/didcomm": "0.8.0-alpha-20261203095846",
     "react": "19.2.3"
   }
 }

@@ -230,6 +230,7 @@ describe('customCredentialBindingResolver', () => {
     expect(agent.kms.createKeyForSignatureAlgorithm).toHaveBeenCalledWith({
       algorithm: 'ES256',
       backend: 'secureEnvironment',
+      backendOptions: { userAuthentication: false, minimumKeyStorage: 'trustedEnvironment' },
     })
     expect(result).toEqual({
       method: 'did',
@@ -406,6 +407,7 @@ describe('customCredentialBindingResolver', () => {
     expect(agent.kms.createKeyForSignatureAlgorithm).toHaveBeenCalledWith({
       algorithm: 'ES256',
       backend: 'secureEnvironment',
+      backendOptions: { userAuthentication: false, minimumKeyStorage: 'trustedEnvironment' },
     })
   })
 

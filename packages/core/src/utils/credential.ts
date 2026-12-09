@@ -60,7 +60,7 @@ async function resolveIdsFromFormatData(
     }
 
     const { offer } = await credentialsApi.getFormatData(credential.id)
-    const formatOfferData = offer?.anoncreds ?? offer?.indy
+    const formatOfferData = offer?.anoncreds
 
     // Type guard to check if formatOfferData has the expected structure
     if (

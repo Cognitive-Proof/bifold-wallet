@@ -1,13 +1,9 @@
+import { AnonCredsModule } from '@credo-ts/anoncreds'
 import {
   AnonCredsDidCommCredentialFormatService,
   AnonCredsDidCommProofFormatService,
-  AnonCredsModule,
-  DataIntegrityDidCommCredentialFormatService,
-  DidCommCredentialV1Protocol,
-  DidCommProofV1Protocol,
-  LegacyIndyDidCommCredentialFormatService,
-  LegacyIndyDidCommProofFormatService,
-} from '@credo-ts/anoncreds'
+  AnonCredsLinkSecretBindingProvider,
+} from '@credo-ts/anoncreds/didcomm'
 
 import { AskarKeyManagementService, AskarModule } from '@credo-ts/askar'
 import {
@@ -26,18 +22,20 @@ import {
   DidCommAutoAcceptCredential,
   DidCommAutoAcceptProof,
   DidCommCredentialV2Protocol,
+  DidCommDataIntegrityCredentialFormatService,
   DidCommProofV2Protocol,
   DidCommDifPresentationExchangeProofFormatService,
   DidCommModule,
   DidCommMediatorPickupStrategy,
 } from '@credo-ts/didcomm'
 
-import { IndyVdrAnonCredsRegistry, IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
-import { WebVhAnonCredsRegistry, WebVhDidResolver } from '@credo-ts/webvh'
+import { IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
+import { IndyVdrAnonCredsRegistry } from '@credo-ts/indy-vdr/anoncreds'
+import { WebVhDidResolver } from '@credo-ts/webvh'
+import { WebVhAnonCredsRegistry } from '@credo-ts/webvh/anoncreds'
 import { useAgent } from '@bifold/react-hooks'
 import { OpenId4VcModule } from '@credo-ts/openid4vc'
 import { SecureEnvironmentKeyManagementService } from '@credo-ts/react-native'
-// import { PushNotificationsApnsModule, PushNotificationsFcmModule } from '@credo-ts/push-notifications'
 import { anoncreds } from '@hyperledger/anoncreds-react-native'
 import { askar } from '@openwallet-foundation/askar-react-native'
 import { indyVdr } from '@hyperledger/indy-vdr-react-native'
@@ -70,9 +68,6 @@ export function getAgentModules({
   mediatorInvitationUrl,
   txnCache,
 }: GetAgentModulesOptions) {
-  const indyCredentialFormat = new LegacyIndyDidCommCredentialFormatService()
-  const indyProofFormat = new LegacyIndyDidCommProofFormatService()
-
   if (txnCache) {
     // TODO: Not a function?
     // indyVdr.setLedgerTxnCache({
@@ -89,10 +84,7 @@ export function getAgentModules({
       store: { id: walletSecret.id, key: walletSecret.key },
     }),
     kms: new Kms.KeyManagementModule({
-      backends: [
-        new AskarKeyManagementService(),
-        new SecureEnvironmentKeyManagementService({ biometricsBacked: false }),
-      ],
+      backends: [new AskarKeyManagementService(), new SecureEnvironmentKeyManagementService()],
       defaultBackend: 'askar',
     }),
     anoncreds: new AnonCredsModule({
@@ -104,19 +96,18 @@ export function getAgentModules({
       networks: indyNetworks as [IndyVdrPoolConfig],
     }),
     didcomm: new DidCommModule({
-      useDidSovPrefixWhereAllowed: true,
       connections: {
         autoAcceptConnections: true,
       },
       credentials: {
         autoAcceptCredentials: DidCommAutoAcceptCredential.ContentApproved,
         credentialProtocols: [
-          new DidCommCredentialV1Protocol({ indyCredentialFormat }),
           new DidCommCredentialV2Protocol({
             credentialFormats: [
-              indyCredentialFormat,
               new AnonCredsDidCommCredentialFormatService(),
-              new DataIntegrityDidCommCredentialFormatService(),
+              new DidCommDataIntegrityCredentialFormatService({
+                linkSecretBinding: new AnonCredsLinkSecretBindingProvider(),
+              }),
             ],
           }),
         ],
@@ -124,10 +115,8 @@ export function getAgentModules({
       proofs: {
         autoAcceptProofs: DidCommAutoAcceptProof.ContentApproved,
         proofProtocols: [
-          new DidCommProofV1Protocol({ indyProofFormat }),
           new DidCommProofV2Protocol({
             proofFormats: [
-              indyProofFormat,
               new AnonCredsDidCommProofFormatService(),
               new DidCommDifPresentationExchangeProofFormatService(),
             ],

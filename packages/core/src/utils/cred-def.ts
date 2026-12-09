@@ -1,10 +1,28 @@
-import { AnonCredsCredentialMetadataKey, parseIndyCredentialDefinitionId, parseIndySchemaId } from '@credo-ts/anoncreds'
+import { AnonCredsCredentialMetadataKey } from '@credo-ts/anoncreds'
 import { DidCommCredentialExchangeRecord as CredentialRecord } from '@credo-ts/didcomm'
 import type { Agent } from '@credo-ts/core'
 
 import { credentialSchema } from './schema'
 import { ensureCredentialMetadata, getEffectiveCredentialName } from './credential'
 import { BifoldLogger } from '../services/logger'
+
+// Indy schema and credential definition ids, in both the did:indy and the legacy (unqualified) form.
+// Credo 0.8 parses only did:indy ids, but most credentials issued on Indy networks carry legacy ids.
+const didIndyAnonCredsBase = 'did:indy:[a-z][_a-z0-9-]*(?::[a-z][_a-z0-9-]*)?:[1-9A-HJ-NP-Za-km-z]{21,22}/anoncreds/v0'
+const indySchemaIdRegexes = [
+  new RegExp(`^${didIndyAnonCredsBase}/SCHEMA/(.+)/([0-9.]+)$`),
+  /^[a-zA-Z0-9]{21,22}:2:(.+):([0-9.]+)$/,
+]
+const indyCredentialDefinitionIdRegexes = [
+  new RegExp(`^${didIndyAnonCredsBase}/CLAIM_DEF/[1-9][0-9]*/(.+)$`),
+  /^[a-zA-Z0-9]{21,22}:3:CL:[1-9][0-9]*:(.+)$/,
+]
+
+const getIndySchemaName = (schemaId: string): string | undefined =>
+  indySchemaIdRegexes.map((regex) => schemaId.match(regex)?.[1]).find((name) => name !== undefined)
+
+const getIndyCredentialDefinitionTag = (credDefId: string): string | undefined =>
+  indyCredentialDefinitionIdRegexes.map((regex) => credDefId.match(regex)?.[1]).find((tag) => tag !== undefined)
 
 // Fallback default credential name when no other name is available
 export const fallbackDefaultCredentialNameValue = 'Credential'
@@ -29,8 +47,7 @@ function parseIndyCredDefId(credDefId?: string, schemaId?: string): string {
   let name = fallbackDefaultCredentialNameValue
   if (credDefId) {
     try {
-      const parsedCredDef = parseIndyCredentialDefinitionId(credDefId)
-      name = parsedCredDef?.tag ?? name
+      name = getIndyCredentialDefinitionTag(credDefId) ?? name
     } catch {
       // If parsing fails, keep the default name
     }
@@ -41,8 +58,7 @@ function parseIndyCredDefId(credDefId?: string, schemaId?: string): string {
   ) {
     if (schemaId) {
       try {
-        const parsedSchema = parseIndySchemaId(schemaId)
-        name = parsedSchema?.schemaName ?? name
+        name = getIndySchemaName(schemaId) ?? fallbackDefaultCredentialNameValue
       } catch {
         // If parsing fails, keep the default name
         name = fallbackDefaultCredentialNameValue

@@ -854,7 +854,6 @@ export const retrieveCredentialsForProof = async (
     const format = await didcomm.proofs.getFormatData(proof.id)
     const hasPresentationExchange = format.request?.presentationExchange !== undefined
     const hasAnonCreds = format.request?.anoncreds !== undefined
-    const hasIndy = format.request?.indy !== undefined
 
     // Will fail if credential not in state 'request-received'
     const credentialsAsPromise = didcomm.proofs.getCredentialsForRequest({
@@ -862,17 +861,6 @@ export const retrieveCredentialsForProof = async (
       proofFormats: {
         // FIXME: Credo will try to use the format, even if the value is undefined (but the key is present)
         // We should ignore the key, if the value is undefined. For now this is a workaround.
-        ...(hasIndy
-          ? {
-              indy: {
-                // Setting `filterByNonRevocationRequirements` to `false` returns all
-                // credentials even if they are revokable (and revoked). We need this to
-                // be able to show why a proof cannot be satisfied. Otherwise we can only
-                // show failure.
-                filterByNonRevocationRequirements: true,
-              },
-            }
-          : {}),
         ...(hasAnonCreds
           ? {
               anoncreds: {
@@ -894,17 +882,6 @@ export const retrieveCredentialsForProof = async (
       proofFormats: {
         // FIXME: Credo will try to use the format, even if the value is undefined (but the key is present)
         // We should ignore the key, if the value is undefined. For now this is a workaround.
-        ...(hasIndy
-          ? {
-              indy: {
-                // Setting `filterByNonRevocationRequirements` to `false` returns all
-                // credentials even if they are revokable (and revoked). We need this to
-                // be able to show why a proof cannot be satisfied. Otherwise we can only
-                // show failure.
-                filterByNonRevocationRequirements: false,
-              },
-            }
-          : {}),
         ...(hasAnonCreds
           ? {
               anoncreds: {
@@ -927,7 +904,7 @@ export const retrieveCredentialsForProof = async (
 
     // In the case where there are only revoked credentials to satisfy a proof,
     // include them for errors on the proof screen, otherwise leave them out
-    const addRevokedCredsIfNeeded = (proofFormat: 'indy' | 'anoncreds', proofItem: 'attributes' | 'predicates') => {
+    const addRevokedCredsIfNeeded = (proofFormat: 'anoncreds', proofItem: 'attributes' | 'predicates') => {
       if (credentials.proofFormats[proofFormat] && credentialsWithRevoked.proofFormats[proofFormat]) {
         Object.keys(credentials.proofFormats[proofFormat]?.[proofItem] ?? {}).forEach((key) => {
           if (
@@ -942,10 +919,8 @@ export const retrieveCredentialsForProof = async (
       }
     }
 
-    for (const proofFormat of ['indy', 'anoncreds']) {
-      for (const proofItem of ['attributes', 'predicates']) {
-        addRevokedCredsIfNeeded(proofFormat as 'indy' | 'anoncreds', proofItem as 'attributes' | 'predicates')
-      }
+    for (const proofItem of ['attributes', 'predicates'] as const) {
+      addRevokedCredsIfNeeded('anoncreds', proofItem)
     }
 
     if (!credentials) {
@@ -1002,8 +977,8 @@ export const retrieveCredentialsForProof = async (
       }
     }
 
-    const proofRequest = format.request?.anoncreds ?? format.request?.indy
-    const proofFormat = credentials.proofFormats.anoncreds ?? credentials.proofFormats.indy
+    const proofRequest = format.request?.anoncreds
+    const proofFormat = credentials.proofFormats.anoncreds
 
     const attributes = await processProofAttributes(
       t,

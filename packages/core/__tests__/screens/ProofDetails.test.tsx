@@ -1,6 +1,6 @@
 import { useProofById } from '@bifold/react-hooks'
-import { AnonCredsProof, INDY_PROOF_REQUEST_ATTACHMENT_ID, DidCommRequestPresentationV1Message } from '@credo-ts/anoncreds'
-import { DidCommProofExchangeRecord, DidCommProofRole, DidCommProofState, DidCommAttachment, DidCommAttachmentData } from '@credo-ts/didcomm'
+import { AnonCredsProof } from '@credo-ts/anoncreds'
+import { DidCommProofExchangeRecord, DidCommProofRole, DidCommProofState, DidCommAttachment, DidCommAttachmentData, DidCommProofFormatSpec, DidCommRequestPresentationV2Message } from '@credo-ts/didcomm'
 import * as verifier from '@bifold/verifier'
 import mockRNCNetInfo from '@react-native-community/netinfo/jest/netinfo-mock'
 import '@testing-library/jest-native'
@@ -10,6 +10,8 @@ import { useNavigation as testUseNavigation } from '../../__mocks__/@react-navig
 import ProofDetails from '../../src/screens/ProofDetails'
 import { testIdWithKey } from '../../src/utils/testable'
 import { BasicAppContext } from '../helpers/app'
+
+const ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID = 'anoncreds-proof-request'
 
 jest.mock('react-native/Libraries/EventEmitter/NativeEventEmitter')
 jest.mock('@react-native-community/netinfo', () => mockRNCNetInfo)
@@ -78,11 +80,17 @@ const proof: AnonCredsProof = {
   ],
 }
 
-const requestPresentationMessage = new DidCommRequestPresentationV1Message({
+const requestPresentationMessage = new DidCommRequestPresentationV2Message({
+  formats: [
+    new DidCommProofFormatSpec({
+      attachmentId: ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID,
+      format: 'anoncreds/proof-request@v1.0',
+    }),
+  ],
   comment: 'some comment',
   requestAttachments: [
     new DidCommAttachment({
-      id: INDY_PROOF_REQUEST_ATTACHMENT_ID,
+      id: ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID,
       mimeType: 'application/json',
       data: new DidCommAttachmentData({
         json: proof_request,
@@ -116,7 +124,7 @@ describe('ProofDetails Screen', () => {
       connectionId: undefined,
       threadId: requestPresentationMessage.id,
       state: DidCommProofState.Done,
-      protocolVersion: 'V1',
+      protocolVersion: 'v2',
       isVerified: true,
     })
 
@@ -192,7 +200,7 @@ describe('ProofDetails Screen', () => {
       connectionId: '123',
       threadId: requestPresentationMessage.id,
       state: DidCommProofState.Done,
-      protocolVersion: 'V1',
+      protocolVersion: 'v2',
       isVerified: false,
       role: DidCommProofRole.Verifier,
     })

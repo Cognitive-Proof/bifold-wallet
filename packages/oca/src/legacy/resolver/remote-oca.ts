@@ -1,4 +1,3 @@
-import { getUnQualifiedDidIndyDid } from '@credo-ts/anoncreds'
 import axios from 'axios'
 import { CachesDirectoryPath, readFile, writeFile, exists, mkdir, unlink } from 'react-native-fs'
 
@@ -12,6 +11,7 @@ import { IOverlayBundleData } from '../../interfaces'
 import { BaseOverlay, BrandingOverlay, LegacyBrandingOverlay, OverlayBundle } from '../../types'
 import { generateColor } from '../../utils'
 
+import { getLegacyIndyIdentifier } from './indy-identifiers'
 import { BrandingOverlayType, DefaultOCABundleResolver, Identifiers, OCABundle, OCABundleResolverOptions } from './oca'
 
 export interface RemoteOCABundleResolverOptions extends OCABundleResolverOptions {
@@ -511,10 +511,8 @@ export class RemoteOCABundleResolver extends DefaultOCABundleResolver {
   private matchBundleIndexEntry = (identifiers: Identifiers): string | undefined => {
     const { schemaId, credentialDefinitionId, templateId } = identifiers
     // also check unqualified schema and cred def id's if qualified versions exist
-    const unqualifiedSchemaId = schemaId?.startsWith('did:indy:') ? getUnQualifiedDidIndyDid(schemaId) : undefined
-    const unqualifiedCredDefId = credentialDefinitionId?.startsWith('did:indy:')
-      ? getUnQualifiedDidIndyDid(credentialDefinitionId)
-      : undefined
+    const unqualifiedSchemaId = schemaId ? getLegacyIndyIdentifier(schemaId) : undefined
+    const unqualifiedCredDefId = credentialDefinitionId ? getLegacyIndyIdentifier(credentialDefinitionId) : undefined
 
     // If more than one candidate identifier exists in the index file then
     // order matters here.

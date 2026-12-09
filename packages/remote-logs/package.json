@@ -48,7 +48,7 @@
     "typescript": "~5.9.2"
   },
   "peerDependencies": {
-    "@credo-ts/core": "0.7.0",
+    "@credo-ts/core": "0.8.0-alpha-20261203095846",
     "axios": "~1.15.0",
     "buffer": "~6.0.3",
     "react": "19.2.3",
@@ -60,7 +60,7 @@
   },
   "dependencies": {
     "@bifold/core": "3.1.6",
-    "@credo-ts/core": "0.7.0",
+    "@credo-ts/core": "0.8.0-alpha-20261203095846",
     "axios": "~1.15.0",
     "buffer": "~6.0.3",
     "react": "19.2.3",

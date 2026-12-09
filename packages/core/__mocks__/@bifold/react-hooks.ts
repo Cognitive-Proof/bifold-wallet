@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { LegacyIndyCredentialFormat } from '@credo-ts/anoncreds'
+import { AnonCredsDidCommCredentialFormat } from '@credo-ts/anoncreds/didcomm'
 import {
   DidCommBasicMessageRecord,
   DidCommBasicMessageRole,
@@ -414,7 +414,7 @@ const mockCredentialModule = {
   getFormatData: jest
     .fn()
     .mockReturnValue(
-      Promise.resolve({} as CredentialProtocolOptions.GetCredentialFormatDataReturn<[LegacyIndyCredentialFormat]>)
+      Promise.resolve({} as CredentialProtocolOptions.GetCredentialFormatDataReturn<[AnonCredsDidCommCredentialFormat]>)
     ),
   update: jest.fn().mockResolvedValue(undefined),
   deleteById: jest.fn().mockResolvedValue(undefined),

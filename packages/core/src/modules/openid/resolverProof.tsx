@@ -116,15 +116,12 @@ const getDcqlCredentialForRequest = (
         disclosedPayload: validCredential.record.firstCredential.jsonCredential as JsonObject,
         useMode,
       }
-    case 'W3cV2CredentialRecord':
-      return {
-        claimFormat: validCredential.record.firstCredential.claimFormat as
-          | ClaimFormat.JwtW3cVc
-          | ClaimFormat.SdJwtW3cVc,
-        credentialRecord: validCredential.record,
-        disclosedPayload: validCredential.claims.valid_claim_sets[0].output as JsonObject,
-        useMode,
-      }
+    case 'W3cV2CredentialRecord': {
+      const disclosedPayload = validCredential.claims.valid_claim_sets[0].output as JsonObject
+      return validCredential.record.firstCredential.claimFormat === ClaimFormat.SdJwtW3cVc
+        ? { claimFormat: ClaimFormat.SdJwtW3cVc, credentialRecord: validCredential.record, disclosedPayload, useMode }
+        : { claimFormat: ClaimFormat.JwtW3cVc, credentialRecord: validCredential.record, disclosedPayload, useMode }
+    }
   }
 }
 
