@@ -14,7 +14,9 @@
 // BCOVRIN_AUTO_OFFER=false skips the offer on connect, for a wallet that already holds a card from this DID.
 //   curl -X POST 127.0.0.1:4998/invitation             a new invitation
 import { createPrivateKey, randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createServer } from 'node:http'
 
 import { AnonCredsModule } from '@credo-ts/anoncreds'
@@ -70,7 +72,15 @@ const issuer = new Agent({
   modules: {
     askar: new AskarModule({
       askar: askarNodeJS,
-      store: { id: `bcovrin-issuer-${crypto.randomUUID()}`, key: 'bcovrin', database: { type: 'sqlite', config: { inMemory: true } } },
+      store: {
+        id: `bcovrin-issuer-${crypto.randomUUID()}`,
+        key: 'bcovrin',
+        // A file, not memory: an in-memory store is lost after a while in a long-running process
+        database: {
+          type: 'sqlite',
+          config: { path: join(mkdtempSync(join(tmpdir(), 'bifold-bcovrin-')), 'issuer.sqlite') },
+        },
+      },
     }),
     indyVdr: new IndyVdrModule({
       indyVdr,

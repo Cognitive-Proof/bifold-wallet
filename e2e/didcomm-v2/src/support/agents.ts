@@ -1,4 +1,5 @@
 import { createServer } from 'node:net'
+import { join } from 'node:path'
 
 import { AnonCredsModule } from '@credo-ts/anoncreds'
 import {
@@ -40,15 +41,26 @@ export async function freePort(): Promise<number> {
   })
 }
 
-const inMemoryAskar = (name: string) =>
-  new AskarModule({
+/**
+ * Each agent's store: in memory, or in a SQLite file under E2E_STORE_DIR when that is set. An in-memory SQLite
+ * database lives only as long as its connection, and the pool replaces connections after a while, so a
+ * process that runs for more than a few minutes (the simulator peers) needs files.
+ */
+const inMemoryAskar = (name: string) => {
+  const id = `${name}-${crypto.randomUUID()}`
+  const storeDir = process.env.E2E_STORE_DIR
+  return new AskarModule({
     askar: askarNodeJS,
     store: {
-      id: `${name}-${crypto.randomUUID()}`,
+      id,
       key: name,
-      database: { type: 'sqlite', config: { inMemory: true } },
+      database: {
+        type: 'sqlite',
+        config: storeDir ? { path: join(storeDir, `${id.replaceAll(' ', '-')}.sqlite`) } : { inMemory: true },
+      },
     },
   })
+}
 
 /**
  * A mediator like one a Bifold wallet is provisioned with: WebSocket inbound, speaking Coordinate Mediation 1.0

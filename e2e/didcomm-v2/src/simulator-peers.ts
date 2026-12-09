@@ -9,7 +9,9 @@
 //   curl 127.0.0.1:4999/state                         connections and chat messages
 //   curl -X POST 127.0.0.1:4999/send -d 'Hello'       send a chat message on the latest connection
 //   curl -X POST 127.0.0.1:4999/invitation?v=v1       a new issuer invitation (v1 or v2)
-import { writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createServer } from 'node:http'
 
 import type { BaseEvent } from '@credo-ts/core'
@@ -29,6 +31,9 @@ import { SharedIndyRegistry } from './support/registry'
 
 const CONTROL_PORT = Number(process.env.PEERS_CONTROL_PORT ?? 4999)
 const INVITATIONS_FILE = process.env.PEERS_INVITATIONS_FILE
+
+// Stores in files: an in-memory store is lost after a while in a long-running process
+process.env.E2E_STORE_DIR ??= mkdtempSync(join(tmpdir(), 'bifold-peers-'))
 
 const mediator = await startMediator(['v1', 'v2'])
 const issuer = await startIssuer('Simulator Issuer', new SharedIndyRegistry(), ['v1', 'v2'])
