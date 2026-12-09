@@ -69,6 +69,7 @@ enum PreferencesDispatchAction {
   RESET_MEDIATORS = 'preferences/resetMediators',
   BANNER_MESSAGES = 'preferences/bannerMessages',
   GENERIC_ERROR_MESSAGES = 'preferences/genericErrorMessages',
+  ENABLE_DIDCOMM_V2 = 'preferences/enableDidCommV2',
   REMOVE_BANNER_MESSAGE = 'REMOVE_BANNER_MESSAGE',
 }
 
@@ -254,6 +255,17 @@ export const reducer = <S extends State>(state: S, action: ReducerAction<Dispatc
       PersistentStorage.storeValueForKey(LocalStorageKeys.Preferences, preferences)
 
       return newState
+    }
+    case PreferencesDispatchAction.ENABLE_DIDCOMM_V2: {
+      const choice = (action?.payload ?? []).pop() ?? false
+      const preferences = { ...state.preferences, enableDidCommV2: choice }
+
+      PersistentStorage.storeValueForKey(LocalStorageKeys.Preferences, preferences)
+
+      return {
+        ...state,
+        preferences,
+      }
     }
     case PreferencesDispatchAction.GENERIC_ERROR_MESSAGES: {
       const choice = (action?.payload ?? []).pop() ?? false

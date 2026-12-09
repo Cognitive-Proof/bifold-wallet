@@ -1,4 +1,4 @@
-import { BifoldLogger, Container, TOKENS, TokenMapping } from '@bifold/core'
+import { BifoldLogger, Container, TokenMapping } from '@bifold/core'
 import { DependencyContainer } from 'tsyringe'
 
 export class AppContainer implements Container {
@@ -17,12 +17,6 @@ export class AppContainer implements Container {
   public init(): Container {
     // eslint-disable-next-line no-console
     this.log?.info(`Initializing App container`)
-    // Speak DIDComm v2 next to v1. v2 contacts need a mediator that speaks Coordinate Mediation 2.0.
-    this.container.registerInstance(TOKENS.CONFIG, {
-      ...this.container.resolve(TOKENS.CONFIG),
-      enableDidCommV2: true,
-    })
-
     // Here you can register any component to override components in core package
     // Example: Replacing button in core with custom button
     // this.container.registerInstance(TOKENS.COMP_BUTTON, Button)

@@ -49,6 +49,10 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
     [logger]
   )
 
+  // The developer setting wins over the app's config. Read when the agent is created, so a change
+  // applies at the next app start.
+  const enableDidCommV2 = store.preferences.enableDidCommV2 ?? config.enableDidCommV2 ?? false
+
   const createNewAgent = useCallback(
     async (walletSecret: WalletSecret, mediatorUrl: string): Promise<Agent> => {
       const newAgent = new Agent({
@@ -61,7 +65,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
           walletSecret,
           indyNetworks: indyLedgers,
           mediatorInvitationUrl: mediatorUrl,
-          enableDidCommV2: config.enableDidCommV2,
+          enableDidCommV2,
           txnCache: {
             capacity: 1000,
             expiryOffsetMs: 1000 * 60 * 60 * 24 * 7,
@@ -77,7 +81,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
 
       return newAgent
     },
-    [logger, indyLedgers, config.enableDidCommV2]
+    [logger, indyLedgers, enableDidCommV2]
   )
 
   const migrateIfRequired = useCallback(

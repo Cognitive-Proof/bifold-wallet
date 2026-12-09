@@ -808,6 +808,8 @@
     "ChangeMediator": "Change Mediator",
     "ChangeMediatorDescription": "Changing the mediator will restart the app. Do you want to continue?",
     "GenericErrorMessages": "Generic error messages",
+    "EnableDidCommV2": "DIDComm v2 (applies after restart)",
+    "ToggleDidCommV2": "Toggle DIDComm v2",
     "VersionInfo": "Version information"
   },
   "AutoLockTimes": {

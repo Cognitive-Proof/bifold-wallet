@@ -39,6 +39,8 @@ export interface Preferences {
   availableMediators: string[]
   bannerMessages: BannerMessage[]
   genericErrorMessages: boolean
+  /** Developer setting: speak DIDComm v2 next to v1. Unset follows the app's `enableDidCommV2` config. */
+  enableDidCommV2?: boolean
 }
 
 export interface Tours {

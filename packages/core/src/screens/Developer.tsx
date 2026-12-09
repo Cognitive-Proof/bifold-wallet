@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 
+import { TOKENS, useServices } from '../container-api'
 import { DispatchAction } from '../contexts/reducers/store'
 import { useStore } from '../contexts/store'
 import { testIdWithKey } from '../utils/testable'
@@ -43,6 +44,10 @@ const Developer: React.FC = () => {
   const [enableShareableLink, setEnableShareableLink] = useState(!!store.preferences.enableShareableLink)
   const [preventAutoLock, setPreventAutoLock] = useState(!!store.preferences.preventAutoLock)
   const [enableGenericErrorMessages, setEnableGenericErrorMessages] = useState(!!store.preferences.genericErrorMessages)
+  const [config] = useServices([TOKENS.CONFIG])
+  const [enableDidCommV2, setEnableDidCommV2] = useState(
+    store.preferences.enableDidCommV2 ?? config.enableDidCommV2 ?? false
+  )
 
   const toggleVerifierCapabilitySwitch = () => {
     // if verifier feature is switched off then also turn off the dev templates
@@ -122,6 +127,15 @@ const Developer: React.FC = () => {
       payload: [!enableGenericErrorMessages],
     })
     setEnableGenericErrorMessages((previousState) => !previousState)
+  }
+
+  // The agent reads this when it is created, so the change applies at the next app start
+  const toggleDidCommV2Switch = () => {
+    dispatch({
+      type: DispatchAction.ENABLE_DIDCOMM_V2,
+      payload: [!enableDidCommV2],
+    })
+    setEnableDidCommV2((previousState) => !previousState)
   }
 
   const onRunRefreshCycleTouched = () => {
@@ -210,6 +224,15 @@ const Developer: React.FC = () => {
           accessibilityLabel={t('Settings.GenericErrorMessages')}
           pressableTestId={testIdWithKey('ToggleUseGenericErrorMessages')}
           switchTestId={testIdWithKey('GenericErrorMessagesSwitchElement')}
+        />
+
+        <DeveloperToggleRow
+          label={t('Settings.EnableDidCommV2')}
+          value={enableDidCommV2}
+          onToggle={toggleDidCommV2Switch}
+          accessibilityLabel={t('Settings.ToggleDidCommV2')}
+          pressableTestId={testIdWithKey('ToggleDidCommV2')}
+          switchTestId={testIdWithKey('DidCommV2SwitchElement')}
         />
 
         <View style={styles.settingContainer}>

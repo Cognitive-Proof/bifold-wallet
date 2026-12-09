@@ -95,6 +95,15 @@ describe('Store reducer', () => {
     expect(returnedState.preferences.preventAutoLock).toBe(false)
   })
 
+  test('ENABLE_DIDCOMM_V2 sets to true', () => {
+    const returnedState = storeReducer(defaultState, { type: DispatchAction.ENABLE_DIDCOMM_V2, payload: [true] })
+    expect(returnedState.preferences.enableDidCommV2).toBe(true)
+  })
+  test('ENABLE_DIDCOMM_V2 sets to false', () => {
+    const returnedState = storeReducer(defaultState, { type: DispatchAction.ENABLE_DIDCOMM_V2, payload: [false] })
+    expect(returnedState.preferences.enableDidCommV2).toBe(false)
+  })
+
   test('UPDATE_ALTERNATE_CONTACT_NAMES adds an id-name pair', () => {
     const returnedState = storeReducer(defaultState, {
       type: DispatchAction.UPDATE_ALTERNATE_CONTACT_NAMES,

@@ -777,6 +777,8 @@
     "ChangeMediator": "Change mediator (PT-BR)",
     "ChangeMediatorDescription": "Changing the mediator will restart the app. Do you want to continue? (PT-BR)",
     "GenericErrorMessages": "Generic error messages (PT-BR)",
+    "EnableDidCommV2": "DIDComm v2 (applies after restart) (PT-BR)",
+    "ToggleDidCommV2": "Toggle DIDComm v2 (PT-BR)",
     "VersionInfo": "Version information (PT-BR)"
   },
   "AutoLockTimes": {
