@@ -14,6 +14,8 @@ module.exports = {
     '^@verifiables/request-converter$': '<rootDir>/node_modules/@verifiables/request-converter/dist/index.js',
     'react-i18next': '<rootDir>/__mocks__/react-i18next.ts',
     '^uuid$': require.resolve('uuid'),
+    // cbor-x exports these subpaths for the node and import conditions only, not for the react-native preset's
+    '^cbor-x/(encode|decode)$': '<rootDir>/../../node_modules/cbor-x/dist/node.cjs',
     '^@bifold/oca$': '<rootDir>/../oca/src/index.ts',
     '^@bifold/verifier$': '<rootDir>/../verifier/src/index.ts',
   },
@@ -21,7 +23,7 @@ module.exports = {
     '^.+\\.(js|jsx|ts|tsx|mjs)$': 'babel-jest',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(.*react-native.*|@credo-ts|@openid4vc|@scure|@verifiables|@owf|cbor-x|cbor-extract|@noble|@stablelib|@digitalcredentials|dcql|valibot|query-string|decode-uri-component|filter-obj|split-on-first|uuid|@bifold)/)',
+    'node_modules/(?!(.*react-native.*|@credo-ts|@openid4vc|@scure|@verifiables|@owf|@sd-jwt|hpke|@panva/hpke-noble|@peculiar/utils|asn1js|@digitalbazaar|cbor-x|cbor-extract|@noble|@stablelib|@digitalcredentials|dcql|valibot|query-string|decode-uri-component|filter-obj|split-on-first|uuid|@bifold)/)',
   ],
   testRegex: '(/__tests__/.*|(\\.|/)(test|spec))\\.[jt]sx?$',
   testPathIgnorePatterns: [

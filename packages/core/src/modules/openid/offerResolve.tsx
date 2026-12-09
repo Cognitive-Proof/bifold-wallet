@@ -9,6 +9,7 @@ import {
 import { Agent, DidJwk, DidKey, JwkDidCreateOptions, KeyDidCreateOptions, Kms } from '@credo-ts/core'
 import { extractOpenId4VcCredentialMetadata, setOpenId4VcCredentialMetadata } from './metadata'
 import { OpenIDCredentialRecord } from './credentialRecord'
+import { SECURE_ENVIRONMENT_KEY_OPTIONS } from '../../utils/secureEnvironment'
 
 type CredentialBindingResolverOptions = Pick<
   OpenId4VciCredentialBindingOptions,
@@ -40,7 +41,7 @@ const createCredentialBindingKey = async ({
 }): Promise<CredentialBindingKey> => {
   const key = await agent.kms.createKeyForSignatureAlgorithm(
     enableHardwareBackedHolderBinding
-      ? { algorithm: signatureAlgorithm, backend: 'secureEnvironment' }
+      ? { algorithm: signatureAlgorithm, backend: 'secureEnvironment', backendOptions: SECURE_ENVIRONMENT_KEY_OPTIONS }
       : { algorithm: signatureAlgorithm }
   )
 

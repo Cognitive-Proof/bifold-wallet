@@ -1,6 +1,4 @@
-import { ClaimFormat } from '@credo-ts/core'
-import { KnownJwaSignatureAlgorithm } from '@credo-ts/core/build/modules/kms/jwk/jwa.mjs'
-import { Jwk } from '@credo-ts/core/build/modules/kms/jwk/jwk.mjs'
+import { ClaimFormat, type Kms } from '@credo-ts/core'
 import { OpenId4VciResolvedCredentialOffer } from '@credo-ts/openid4vc'
 import { OpenIDCredentialRecord } from '../credentialRecord'
 
@@ -38,7 +36,7 @@ export interface RefreshCredentialMetadata {
   issuerMetadataCache: IssuerMetadataCache
   clientId?: string
   tokenBinding?: 'DPoP' | 'Bearer'
-  dpop?: { alg: KnownJwaSignatureAlgorithm; jwk: Jwk; nonce?: string }
+  dpop?: { alg: Kms.KnownJwaSignatureAlgorithm; jwk: Kms.Jwk; nonce?: string }
 
   // refresh lifecycle
   lastCheckedAt?: number

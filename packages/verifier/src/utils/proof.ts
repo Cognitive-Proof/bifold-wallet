@@ -13,11 +13,9 @@ import {
 type ProofFormatData = {
   request?: {
     anoncreds?: AnonCredsProofRequest
-    indy?: AnonCredsProofRequest
   }
   presentation?: {
     anoncreds?: AnonCredsProof
-    indy?: AnonCredsProof
   }
 }
 
@@ -102,7 +100,7 @@ export const parseAnonCredsProof = (request: AnonCredsProofRequest, proof: AnonC
 }
 
 /*
- * Group parsed indy proof data ( returned from `parseIndyProof`) by credential definition id
+ * Group parsed AnonCreds proof data (returned from `parseAnonCredsProof`) by credential definition id
  * */
 export const groupSharedProofDataByCredential = (data: ParsedAnonCredsProof): GroupedSharedProofData => {
   const result: GroupedSharedProofData = new Map<string, GroupedSharedProofDataItem>()
@@ -144,8 +142,6 @@ export const getProofData = async (agent: BifoldAgent, recordId: string): Promis
   
   if (data.request?.anoncreds && data.presentation?.anoncreds) {
     return parseAnonCredsProof(data.request.anoncreds, data.presentation.anoncreds)
-  } else if (data.request?.indy && data.presentation?.indy) {
-    return parseAnonCredsProof(data.request.indy, data.presentation.indy)
   }
 
   return undefined

@@ -7,6 +7,7 @@ import { useServices, TOKENS } from '../container-api'
 import { useStore } from '../contexts/store'
 import { DispatchAction } from '../contexts/reducers/store'
 import { withRetry } from '../utils/network'
+import { SECURE_ENVIRONMENT_KEY_OPTIONS } from '../utils/secureEnvironment'
 import { Agent, Kms } from '@credo-ts/core'
 import { encodeToBase64Url } from '@openid4vc/utils'
 import { GetAttestationJWTPayload } from 'types/attestation'
@@ -84,9 +85,11 @@ export const useAttestation = () => {
       await agentBridge.onReady(async (agent) => {
 
         const challenge = await getAttestationChallenge()
-        const secondaryKey = await agent.kms.createKeyForSignatureAlgorithm(
-          { algorithm: 'ES256', backend: 'secureEnvironment' }
-        )
+        const secondaryKey = await agent.kms.createKeyForSignatureAlgorithm({
+          algorithm: 'ES256',
+          backend: 'secureEnvironment',
+          backendOptions: SECURE_ENVIRONMENT_KEY_OPTIONS,
+        })
         const signingKey = Kms.PublicJwk.fromPublicJwk(secondaryKey.publicJwk)
         const thumbprint = encodeToBase64Url(signingKey.getJwkThumbprint())
 

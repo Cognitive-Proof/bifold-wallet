@@ -1,4 +1,3 @@
-import { INDY_PROOF_REQUEST_ATTACHMENT_ID, DidCommRequestPresentationV1Message } from '@credo-ts/anoncreds'
 import { useAgent, useProofById } from '@bifold/react-hooks'
 import {
   DidCommCredentialExchangeRecord,
@@ -8,7 +7,9 @@ import {
   DidCommProofRole,
   DidCommProofState,
   DidCommAttachment,
-  DidCommAttachmentData
+  DidCommAttachmentData,
+  DidCommProofFormatSpec,
+  DidCommRequestPresentationV2Message,
 } from '@credo-ts/didcomm'
 import mockRNCNetInfo from '@react-native-community/netinfo/jest/netinfo-mock'
 import { useNavigation } from '@react-navigation/native'
@@ -20,6 +21,8 @@ import ProofChangeCredential from '../../src/screens/ProofChangeCredential'
 import { testIdWithKey } from '../../src/utils/testable'
 import timeTravel from '../helpers/timetravel'
 import { BasicAppContext } from '../helpers/app'
+
+const ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID = 'anoncreds-proof-request'
 
 jest.mock('react-native/Libraries/EventEmitter/NativeEventEmitter')
 jest.mock('@react-native-community/netinfo', () => mockRNCNetInfo)
@@ -34,11 +37,17 @@ describe('ProofChangeCredential Screen', () => {
   const testTime2 = '2023-02-11 20:00:18.180718'
   const testAge2 = '17'
 
-  const { id: presentationMessageId } = new DidCommRequestPresentationV1Message({
+  const { id: presentationMessageId } = new DidCommRequestPresentationV2Message({
+    formats: [
+      new DidCommProofFormatSpec({
+        attachmentId: ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID,
+        format: 'anoncreds/proof-request@v1.0',
+      }),
+    ],
     comment: 'some comment',
     requestAttachments: [
       new DidCommAttachment({
-        id: INDY_PROOF_REQUEST_ATTACHMENT_ID,
+        id: ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID,
         mimeType: 'application/json',
         data: new DidCommAttachmentData({
           json: {
@@ -78,12 +87,12 @@ describe('ProofChangeCredential Screen', () => {
     connectionId: '',
     threadId: presentationMessageId,
     state: DidCommProofState.RequestReceived,
-    protocolVersion: 'V1',
+    protocolVersion: 'v2',
   })
 
   const testProofFormatData = {
     request: {
-      indy: {
+      anoncreds: {
         requested_attributes: {
           email: {
             name: 'email',
@@ -135,7 +144,7 @@ describe('ProofChangeCredential Screen', () => {
         toJSON: jest.fn(),
       },
     ],
-    protocolVersion: 'v1',
+    protocolVersion: 'v2',
   })
   const { id: credentialId2 } = new DidCommCredentialExchangeRecord({
     role: DidCommCredentialRole.Holder,
@@ -158,12 +167,12 @@ describe('ProofChangeCredential Screen', () => {
         toJSON: jest.fn(),
       },
     ],
-    protocolVersion: 'v1',
+    protocolVersion: 'v2',
   })
 
   const testRetrievedCredentials2 = {
     proofFormats: {
-      indy: {
+      anoncreds: {
         predicates: {
           age: [
             {

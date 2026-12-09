@@ -4,7 +4,7 @@ import {
   AnonCredsCredentialsForProofRequest,
   AnonCredsRequestedAttributeMatch,
   AnonCredsRequestedPredicateMatch,
-  DidCommRequestPresentationV1Message,
+  AnonCredsSelectedCredentials,
 } from '@credo-ts/anoncreds'
 import { ClaimFormat, CredoError, DifPexInputDescriptorToCredentials, SubmissionEntryCredential } from '@credo-ts/core'
 import {
@@ -504,7 +504,7 @@ const ProofRequest: React.FC<ProofRequestProps> = ({ navigation, proofId }) => {
           return
         }
 
-        let message: DidCommRequestPresentationV2Message | DidCommRequestPresentationV1Message | null | undefined
+        let message: DidCommRequestPresentationV2Message | null | undefined
         try {
           message = await agent?.modules.didcomm.proofs.findRequestMessage(proofId)
         } catch (error) {
@@ -568,8 +568,6 @@ const ProofRequest: React.FC<ProofRequestProps> = ({ navigation, proofId }) => {
         return
       }
 
-      const formatToUse = format.request?.anoncreds ? 'anoncreds' : 'indy'
-
       const formatCredentials = (
         retrievedItems: Record<string, (AnonCredsRequestedAttributeMatch | AnonCredsRequestedPredicateMatch)[]>,
         credList: string[]
@@ -598,7 +596,7 @@ const ProofRequest: React.FC<ProofRequestProps> = ({ navigation, proofId }) => {
         ),
         selfAttestedAttributes: {},
       }
-      const automaticRequestedCreds = { proofFormats: { [formatToUse]: { ...credObject } } }
+      const automaticRequestedCreds = { proofFormats: { anoncreds: { ...credObject } as AnonCredsSelectedCredentials } }
 
       if (!automaticRequestedCreds) {
         throw new Error(t('ProofRequest.RequestedCredentialsCouldNotBeFound'))

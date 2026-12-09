@@ -128,7 +128,7 @@ const CredentialOffer: React.FC<CredentialOfferProps> = ({ navigation, credentia
     const updateCredentialPreview = async () => {
       const { ...formatData } = await agent.modules.didcomm.credentials.getFormatData(credential.id)
       const { offer, offerAttributes } = formatData
-      const offerData = offer?.anoncreds ?? offer?.indy
+      const offerData = offer?.anoncreds
 
       if (offerData) {
         await ensureCredentialMetadata(

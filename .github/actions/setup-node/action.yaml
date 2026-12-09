@@ -6,7 +6,7 @@ inputs:
   node-version:
     description: Node version to use
     required: false
-    default: '20.19.2'
+    default: '22.23.5'
 
 runs:
   using: composite

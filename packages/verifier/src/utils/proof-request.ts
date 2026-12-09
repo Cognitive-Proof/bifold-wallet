@@ -1,10 +1,4 @@
-import {
-  AnonCredsRequestedAttribute,
-  AnonCredsRequestedPredicate,
-  LegacyIndyProofRequest,
-  DidCommRequestPresentationV1Message,
-} from '@credo-ts/anoncreds'
-import { Agent } from '@credo-ts/core'
+import { AnonCredsProofRequest, AnonCredsRequestedAttribute, AnonCredsRequestedPredicate } from '@credo-ts/anoncreds'
 
 import { BifoldAgent } from '../types/agent'
 import { ProofRequestTemplate, ProofRequestType } from '../types/proof-reqeust-template'
@@ -15,18 +9,16 @@ const protocolVersion = 'v2'
 const domain = 'http://aries-mobile-agent.com'
 
 /*
- * Find Proof Request message in the storage by the given id
+ * Find the AnonCreds proof request of the proof exchange record with the given id
  * */
 export const findProofRequestMessage = async (
-  agent: Agent,
+  agent: BifoldAgent,
   id: string
-): Promise<LegacyIndyProofRequest | undefined> => {
-  const message = await agent.modules.proofs.findRequestMessage(id)
-  if (message && message instanceof DidCommRequestPresentationV1Message && message.indyProofRequest) {
-    return message.indyProofRequest
-  } else {
-    return undefined
+): Promise<AnonCredsProofRequest | undefined> => {
+  const { request } = (await agent.modules.didcomm.proofs.getFormatData(id)) as {
+    request?: { anoncreds?: AnonCredsProofRequest }
   }
+  return request?.anoncreds
 }
 
 /*

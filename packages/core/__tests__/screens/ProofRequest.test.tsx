@@ -1,4 +1,3 @@
-import { INDY_PROOF_REQUEST_ATTACHMENT_ID, DidCommRequestPresentationV1Message } from '@credo-ts/anoncreds'
 import { useAgent, useProofById } from '@bifold/react-hooks'
 import {
   DidCommCredentialExchangeRecord,
@@ -8,7 +7,9 @@ import {
   DidCommProofRole,
   DidCommProofState,
   DidCommAttachment,
-  DidCommAttachmentData
+  DidCommAttachmentData,
+  DidCommProofFormatSpec,
+  DidCommRequestPresentationV2Message,
 } from '@credo-ts/didcomm'
 import mockRNCNetInfo from '@react-native-community/netinfo/jest/netinfo-mock'
 import { useNavigation } from '@react-navigation/native'
@@ -25,6 +26,8 @@ import { BasicAppContext } from '../helpers/app'
 import * as Helpers from '../../src/utils/helpers'
 import { StoreContext } from '../../src'
 import { testDefaultState } from '../contexts/store'
+
+const ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID = 'anoncreds-proof-request'
 
 jest.mock('react-native/Libraries/EventEmitter/NativeEventEmitter')
 jest.mock('@react-native-community/netinfo', () => mockRNCNetInfo)
@@ -80,16 +83,22 @@ describe('displays a proof request screen', () => {
           toJSON: jest.fn(),
         },
       ],
-      protocolVersion: 'v1',
+      protocolVersion: 'v2',
     })
 
     const { id: credentialId } = credExRecord
 
-    const { id: presentationMessageId } = new DidCommRequestPresentationV1Message({
+    const { id: presentationMessageId } = new DidCommRequestPresentationV2Message({
+      formats: [
+        new DidCommProofFormatSpec({
+          attachmentId: ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID,
+          format: 'anoncreds/proof-request@v1.0',
+        }),
+      ],
       comment: 'some comment',
       requestAttachments: [
         new DidCommAttachment({
-          id: INDY_PROOF_REQUEST_ATTACHMENT_ID,
+          id: ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID,
           mimeType: 'application/json',
           data: new DidCommAttachmentData({
             json: {
@@ -122,7 +131,7 @@ describe('displays a proof request screen', () => {
       connectionId: '',
       threadId: presentationMessageId,
       state: DidCommProofState.RequestReceived,
-      protocolVersion: 'V1',
+      protocolVersion: 'v2',
     })
 
     const attributeBase = {
@@ -134,7 +143,7 @@ describe('displays a proof request screen', () => {
 
     const testProofFormatData = {
       request: {
-        indy: {
+        anoncreds: {
           requested_attributes: {
             email: {
               name: 'email',
@@ -167,7 +176,7 @@ describe('displays a proof request screen', () => {
 
     const testRetrievedCredentials = {
       proofFormats: {
-        indy: {
+        anoncreds: {
           predicates: {
             age: [
               {
@@ -304,12 +313,12 @@ describe('displays a proof request screen', () => {
             toJSON: jest.fn(),
           },
         ],
-        protocolVersion: 'v1',
+        protocolVersion: 'v2',
       })
 
       const testRetrievedCredentials2 = {
         proofFormats: {
-          indy: {
+          anoncreds: {
             predicates: {
               age: [
                 {
@@ -431,9 +440,9 @@ describe('displays a proof request screen', () => {
       // @ts-expect-error this method will be replaced with a mock which does have this method
       agent?.proofs.getCredentialsForRequest.mockResolvedValue({
         proofFormats: {
-          indy: {
+          anoncreds: {
             attributes: {
-              ...testRetrievedCredentials.proofFormats.indy.attributes,
+              ...testRetrievedCredentials.proofFormats.anoncreds.attributes,
               time: [],
             },
             predicates: {},
@@ -465,8 +474,8 @@ describe('displays a proof request screen', () => {
       // @ts-expect-error this method will be replaced with a mock which does have this method
       agent?.proofs.getCredentialsForRequest.mockResolvedValue({
         proofFormats: {
-          indy: {
-            attributes: testRetrievedCredentials.proofFormats.indy.attributes,
+          anoncreds: {
+            attributes: testRetrievedCredentials.proofFormats.anoncreds.attributes,
             predicates: {
               age: [
                 {
@@ -565,7 +574,7 @@ describe('displays a proof request screen', () => {
       const navigate = jest.fn()
       const navigation = { navigate } as any
       const proof = testProofRequest
-      const retrievedCredentials = testRetrievedCredentials.proofFormats.indy
+      const retrievedCredentials = testRetrievedCredentials.proofFormats.anoncreds
 
       const { agent } = useAgent()
 

@@ -10,7 +10,6 @@ import CredentialFormatDataProvider from './CredentialFormatDataProvider'
 import CredentialProvider from './CredentialProvider'
 import ProofFormatDataProvider from './ProofFormatDataProvider'
 import ProofProvider from './ProofProvider'
-import QuestionAnswerProvider from './QuestionAnswerProvider'
 
 interface AgentContextInterface<AppAgent extends Agent = Agent> {
   loading: boolean
@@ -52,9 +51,7 @@ const AgentProvider: React.FC<PropsWithChildren<Props>> = ({ agent, children }) 
           <ProofProvider agent={agent}>
             <CredentialFormatDataProvider agent={agent}>
               <ProofFormatDataProvider agent={agent}>
-                <BasicMessageProvider agent={agent}>
-                  <QuestionAnswerProvider agent={agent}>{children}</QuestionAnswerProvider>
-                </BasicMessageProvider>
+                <BasicMessageProvider agent={agent}>{children}</BasicMessageProvider>
               </ProofFormatDataProvider>
             </CredentialFormatDataProvider>
           </ProofProvider>

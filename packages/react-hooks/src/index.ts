@@ -15,7 +15,6 @@ import {
 import { useExchanges, useExchangesByConnectionId } from './ExchangesProvider'
 import { useProofsFormatData, useProofFormatDataById } from './ProofFormatDataProvider'
 import { useProofs, useProofById, useProofByState, useProofNotInState, useProofsByConnectionId } from './ProofProvider'
-import { useQuestionAnswer, useQuestionAnswerByConnectionId, useQuestionAnswerById } from './QuestionAnswerProvider'
 
 export type { ProofFormatData, CredentialFormatData }
 
@@ -35,9 +34,6 @@ export {
   useProofById,
   useProofByState,
   useProofNotInState,
-  useQuestionAnswer,
-  useQuestionAnswerByConnectionId,
-  useQuestionAnswerById,
   useExchanges,
   useExchangesByConnectionId,
   useProofsByConnectionId,

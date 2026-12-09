@@ -1,4 +1,3 @@
-import { INDY_PROOF_REQUEST_ATTACHMENT_ID, DidCommRequestPresentationV1Message } from '@credo-ts/anoncreds'
 import { useConnections } from '@bifold/react-hooks'
 import {
   DidCommConnectionRecord,
@@ -9,7 +8,9 @@ import {
   DidCommProofRole,
   DidCommProofState,
   DidCommAttachment,
-  DidCommAttachmentData
+  DidCommAttachmentData,
+  DidCommProofFormatSpec,
+  DidCommRequestPresentationV2Message,
 } from '@credo-ts/didcomm'
 import * as verifier from '@bifold/verifier'
 import { getProofRequestTemplates } from '@bifold/verifier'
@@ -22,6 +23,8 @@ import { testIdWithKey } from '../../src'
 import * as proofRequestTemplatesHooks from '../../src/hooks/proof-request-templates'
 import ProofRequesting from '../../src/screens/ProofRequesting'
 import { BasicAppContext } from '../helpers/app'
+
+const ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID = 'anoncreds-proof-request'
 
 jest.mock('@react-native-community/netinfo', () => mockRNCNetInfo)
 jest.mock('@bifold/verifier', () => {
@@ -54,11 +57,17 @@ const proof_request = {
   },
 }
 
-const requestPresentationMessage = new DidCommRequestPresentationV1Message({
+const requestPresentationMessage = new DidCommRequestPresentationV2Message({
+  formats: [
+    new DidCommProofFormatSpec({
+      attachmentId: ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID,
+      format: 'anoncreds/proof-request@v1.0',
+    }),
+  ],
   comment: 'some comment',
   requestAttachments: [
     new DidCommAttachment({
-      id: INDY_PROOF_REQUEST_ATTACHMENT_ID,
+      id: ANONCREDS_PROOF_REQUEST_ATTACHMENT_ID,
       mimeType: 'application/json',
       data: new DidCommAttachmentData({
         json: proof_request,
@@ -70,7 +79,7 @@ const proofRecord = new DidCommProofExchangeRecord({
   connectionId: undefined,
   threadId: requestPresentationMessage.id,
   state: DidCommProofState.RequestSent,
-  protocolVersion: 'V1',
+  protocolVersion: 'v2',
   isVerified: true,
   role: DidCommProofRole.Prover,
 })
