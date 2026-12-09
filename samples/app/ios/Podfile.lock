@@ -89,7 +89,7 @@ PODS:
     - ExpoModulesJSI
     - ExpoModulesWorklets
     - RNWorklets
-  - ExpoSecureEnvironment (0.1.5):
+  - ExpoSecureEnvironment (0.3.0):
     - ExpoModulesCore
   - ExpoSecureStore (57.0.1):
     - ExpoModulesCore
@@ -3076,7 +3076,7 @@ SPEC CHECKSUMS:
   ExpoModulesJSI: ea64813990c7650f3a2d469f176a54c3c7b2c66a
   ExpoModulesWorklets: 539791c19ac17aaa37632c7fa396ec17d91b3ad6
   ExpoModulesWorkletsAdapter: 970a0961ae66725e0adef3756ac12f0ba4122b57
-  ExpoSecureEnvironment: bdba36c15073279baf3b8787f2e1eb42146a0761
+  ExpoSecureEnvironment: 854ed8aa3b421573f45be53d98153436fa68fe7b
   ExpoSecureStore: 94793113049a2d7478dfe1a13aa15081e9f61755
   FBLazyVector: 2138c6c2ab66c31bf5754dc18097fbc498a49c7f
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
@@ -3197,4 +3197,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: 11447502f8a99229949459c2263f0a48ee1946f7
 
-COCOAPODS: 1.14.3
+COCOAPODS: 1.17.0

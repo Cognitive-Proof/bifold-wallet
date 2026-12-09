@@ -27,6 +27,7 @@
     "@credo-ts/anoncreds": "0.8.0-alpha-20261203095846",
     "@credo-ts/askar": "0.8.0-alpha-20261203095846",
     "@credo-ts/core": "0.8.0-alpha-20261203095846",
+    "@credo-ts/didcomm": "0.8.0-alpha-20261203095846",
     "@credo-ts/indy-vdr": "0.8.0-alpha-20261117134637",
     "@credo-ts/openid4vc": "0.8.0-alpha-20261203095846",
     "@credo-ts/react-native": "0.8.0-alpha-20261203095846",

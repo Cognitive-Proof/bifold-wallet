@@ -35,6 +35,12 @@ const extraExclusionList = []
 const extraNodeModules = {}
 const localPackageEntryPoints = {
   '@bifold/core': path.resolve(__dirname, '../../packages/core/src/index.ts'),
+  // Credo 0.8 imports @digitalbazaar/vc as ESM, which pulls this package's ESM build; that build uses
+  // import.meta, which Hermes cannot parse. Its CommonJS build is the same code.
+  '@digitalbazaar/credentials-context': path.resolve(
+    __dirname,
+    'node_modules/@digitalbazaar/credentials-context/dist/main.cjs'
+  ),
 }
 
 const fallbackResolveRequest = (context, moduleName, platform) => {

@@ -9090,6 +9090,7 @@ __metadata:
     "@credo-ts/anoncreds": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/askar": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/core": "npm:0.8.0-alpha-20261203095846"
+    "@credo-ts/didcomm": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/indy-vdr": "npm:0.8.0-alpha-20261117134637"
     "@credo-ts/openid4vc": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/react-native": "npm:0.8.0-alpha-20261203095846"
