@@ -56,6 +56,9 @@ export interface Config {
   /**
    * Speak DIDComm v2 next to DIDComm v1: accept out-of-band 2.0 invitations, make v2 connections and use
    * Coordinate Mediation 2.0 with a mediator that offers it. Existing v1 contacts keep working. Default: false.
+   *
+   * A DIDComm v2 contact needs a mediator provisioned over Coordinate Mediation 2.0 (a DIDComm v2 mediator
+   * invitation): behind a Coordinate Mediation 1.0 mediator, out-of-band 2.0 invitations are refused.
    */
   enableDidCommV2?: boolean
   customAutoLockTimes?: {

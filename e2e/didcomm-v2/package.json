@@ -1,0 +1,40 @@
+{
+  "name": "bifold-e2e-didcomm-v2",
+  "private": true,
+  "description": "End-to-end test: Bifold's agent modules against a local Credo issuer, verifier and mediator over DIDComm v1 and v2",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --import ./register.mjs --test --test-concurrency=1 --test-timeout=180000 src/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@credo-ts/anoncreds": "0.8.0-alpha-20261203095846",
+    "@credo-ts/askar": "0.8.0-alpha-20261203095846",
+    "@credo-ts/core": "0.8.0-alpha-20261203095846",
+    "@credo-ts/didcomm": "0.8.0-alpha-20261203095846",
+    "@credo-ts/indy-vdr": "0.8.0-alpha-20261117134637",
+    "@credo-ts/node": "0.8.0-alpha-20261203095846",
+    "@credo-ts/openid4vc": "0.8.0-alpha-20261203095846",
+    "@credo-ts/webvh": "0.8.0-alpha-20261203095846",
+    "@hyperledger/anoncreds-nodejs": "0.4.1-alpha-20260609124337",
+    "@hyperledger/indy-vdr-nodejs": "0.3.1-dev.1",
+    "@openwallet-foundation/askar-nodejs": "0.6.1",
+    "reflect-metadata": "0.2.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "overrides": {
+    "@credo-ts/core": "$@credo-ts/core",
+    "@credo-ts/anoncreds": "$@credo-ts/anoncreds",
+    "@credo-ts/didcomm": "$@credo-ts/didcomm",
+    "@hyperledger/anoncreds-shared": "0.4.1-alpha-20260609124337",
+    "@hyperledger/indy-vdr-shared": "0.3.1-dev.1",
+    "@openwallet-foundation/askar-shared": "0.6.1"
+  }
+}

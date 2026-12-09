@@ -11,17 +11,13 @@ import {
   AnonCredsRequestedPredicateMatch,
   getCredentialsForAnonCredsProofRequest,
 } from '@credo-ts/anoncreds'
-import { parseDid } from '@credo-ts/core'
 import { useConnectionById } from '@bifold/react-hooks'
 import {
   DidCommBasicMessageRecord,
-  DidCommConnectionRecord,
   DidCommCredentialExchangeRecord,
   DidCommCredentialState,
-  DidCommHandshakeProtocol,
   DidCommProofExchangeRecord,
   DidCommProofState,
-  DidCommOutOfBandRecord,
   DidCommCredentialPreviewAttribute,
   DidCommOutOfBandRole,
   DidCommBasicMessageRole,
@@ -56,6 +52,7 @@ import {
 } from './anonCredsProofRequestMapper'
 import { fallbackDefaultCredentialNameValue, defaultCredDefTag } from './cred-def'
 import { getEffectiveCredentialName } from './credential'
+import { connectFromInvitation } from './invitations'
 import { isOpenIdCredentialOffer, isOpenIdPresentationRequest } from './parsers'
 import { isMediatorInvitation } from './mediatorhelpers'
 import { TFunction } from 'i18next'
@@ -274,45 +271,7 @@ export const getAttributeFormats = (bundle: any): Record<string, string | undefi
   }, {})
 }
 
-export function getConnectionName(
-  connection: DidCommConnectionRecord | undefined,
-  alternateContactNames: Record<string, string>
-): string {
-  const alternateName = connection?.id && alternateContactNames[connection.id]
-
-  // A DIDComm v2 invitation has no label: Credo stores the invitation's goal as `theirLabel`, so an alias
-  // is the better name, and the peer's DID the last resort before the record id.
-  if (connection?.didcommVersion === 'v2') {
-    return (
-      alternateName || connection.alias || connection.theirLabel || shortenDid(connection.theirDid) || connection.id
-    )
-  }
-
-  return alternateName || connection?.theirLabel || connection?.alias || connection?.id || ''
-}
-
-/**
- * Shortens a DID for display, for example `did:peer:4zQmXv…k7Lp`
- */
-export function shortenDid(did?: string): string | undefined {
-  if (!did) return undefined
-  const separator = did.lastIndexOf(':')
-  const method = did.slice(0, separator + 1)
-  const identifier = did.slice(separator + 1)
-  return identifier.length > 12 ? `${method}${identifier.slice(0, 6)}…${identifier.slice(-4)}` : did
-}
-
-/**
- * Removes a DIDComm connection. A DIDComm v2 connection is hung up first, so the peer learns that it's gone.
- */
-export async function removeConnection(agent: BifoldAgent, connection: DidCommConnectionRecord): Promise<void> {
-  const { connections } = agent.modules.didcomm
-  if (connection.didcommVersion === 'v2') {
-    await connections.hangup({ connectionId: connection.id, deleteAfterHangup: true })
-    return
-  }
-  await connections.deleteById(connection.id)
-}
+export { getConnectionName, removeConnection, shortenDid } from './contacts'
 
 export function useCredentialConnectionLabel(
   credential?: DidCommCredentialExchangeRecord,
@@ -1107,50 +1066,7 @@ export const removeExistingInvitationsById = async (
   }
 }
 
-/**
- * Get a oob record and connection record from a URI using built-in Credo methods
- * @param uri a URI that is either a redirect URL or contains a base64 encoded connection invite in query params
- * @param agent an Agent instance
- * @param implicitInvitations a boolean to determine if implicit invitation behavior should be used
- * @param reuseConnection a boolean to determine if connection reuse should be allowed
- * @returns an object containing an OOB record and, if not connectionless, a connection record
- */
-export const connectFromInvitation = async (
-  uri: string,
-  agent: BifoldAgent | undefined,
-  implicitInvitations: boolean = false,
-  reuseConnection: boolean = false
-): Promise<DidCommOutOfBandRecord> => {
-  const invitation = await agent?.modules.didcomm.oob.parseInvitation(uri)
-
-  if (!invitation) {
-    throw new Error('Could not parse invitation from URL')
-  }
-
-  // An out-of-band 2.0 invitation has no handshake protocols, so it is never an implicit invitation
-  if (implicitInvitations && !invitation.v2Invitation) {
-    try {
-      if (invitation.getDidServices().length > 0) {
-        const did = parseDid(invitation.getDidServices()[0])
-        const record = await agent?.modules.didcomm.oob.receiveImplicitInvitation({
-          did: did.did,
-          label: invitation.label ?? '',
-          handshakeProtocols: invitation.handshakeProtocols as DidCommHandshakeProtocol[] | undefined,
-        })
-
-        return record?.outOfBandRecord as DidCommOutOfBandRecord
-      }
-    } catch {
-      // don't throw an error, will try to connect again below
-    }
-  }
-
-  const record = await agent?.modules.didcomm.oob.receiveInvitation(invitation, {
-    reuseConnection,
-    label: 'didcomm-oob-invitation',
-  })
-  return record?.outOfBandRecord as DidCommOutOfBandRecord
-}
+export { connectFromInvitation } from './invitations'
 
 const processBetaUrlIfRequired = (uri: string): string => {
   let aUrl = uri

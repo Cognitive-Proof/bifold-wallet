@@ -194,6 +194,34 @@ describe('connectFromInvitation', () => {
     expect(receiveInvitation).toBeCalled()
     expect(result).toBe(record.outOfBandRecord)
   })
+
+  test('out-of-band 2.0 invitation: pings the inviter, which has no connection until then', async () => {
+    const { agent } = useAgent()
+    const record = { connectionRecord: { id: 'connection-1' }, outOfBandRecord: { id: '123' } }
+    agent!.modules.oob.parseInvitation = jest.fn().mockResolvedValueOnce({ id: '123', v2Invitation: {} })
+    agent!.modules.oob.receiveInvitation = jest.fn().mockResolvedValueOnce(record)
+    const sendPing = jest.fn().mockResolvedValueOnce(undefined)
+    agent!.modules.connections.sendPing = sendPing
+
+    const result = await connectFromInvitation('https://issuer.example?_oob=abc', agent)
+
+    expect(sendPing).toHaveBeenCalledWith('connection-1', {})
+    expect(result).toBe(record.outOfBandRecord)
+  })
+
+  test('DIDComm v1 invitation: no ping, the handshake connects both sides', async () => {
+    const { agent } = useAgent()
+    agent!.modules.oob.parseInvitation = jest.fn().mockResolvedValueOnce({ id: '123' })
+    agent!.modules.oob.receiveInvitation = jest
+      .fn()
+      .mockResolvedValueOnce({ connectionRecord: { id: 'connection-1' }, outOfBandRecord: { id: '123' } })
+    const sendPing = jest.fn()
+    agent!.modules.connections.sendPing = sendPing
+
+    await connectFromInvitation('https://issuer.example?oob=abc', agent)
+
+    expect(sendPing).not.toHaveBeenCalled()
+  })
 })
 
 describe('getConnectionName', () => {

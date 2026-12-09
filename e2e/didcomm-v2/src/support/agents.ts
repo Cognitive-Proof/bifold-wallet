@@ -1,0 +1,200 @@
+import { createServer } from 'node:net'
+
+import { AnonCredsModule } from '@credo-ts/anoncreds'
+import {
+  AnonCredsDidCommCredentialFormatService,
+  AnonCredsDidCommProofFormatService,
+} from '@credo-ts/anoncreds/didcomm'
+import { AskarModule } from '@credo-ts/askar'
+import { Agent, ConsoleLogger, DidsModule, LogLevel, PeerDidResolver, KeyDidResolver } from '@credo-ts/core'
+import {
+  DidCommAutoAcceptCredential,
+  DidCommAutoAcceptProof,
+  DidCommCredentialV2Protocol,
+  DidCommHttpOutboundTransport,
+  DidCommMessageForwardingStrategy,
+  DidCommModule,
+  DidCommProofV2Protocol,
+  type DidCommVersion,
+  DidCommWsOutboundTransport,
+} from '@credo-ts/didcomm'
+import { agentDependencies, DidCommHttpInboundTransport, DidCommWsInboundTransport } from '@credo-ts/node'
+import { anoncredsNodeJS } from '@hyperledger/anoncreds-nodejs'
+import { askarNodeJS } from '@openwallet-foundation/askar-nodejs'
+
+// Bifold's own code, loaded through ../../register.mjs
+import { createLinkSecretIfRequired, getAgentModules } from '../../../../packages/core/src/utils/agent'
+import type { SharedIndyRegistry } from './registry'
+import { ServedTailsFileService } from './tails'
+
+const logger = () =>
+  new ConsoleLogger(process.env.CREDO_LOG ? LogLevel[process.env.CREDO_LOG as keyof typeof LogLevel] : LogLevel.Off)
+
+export async function freePort(): Promise<number> {
+  return new Promise((resolve) => {
+    const server = createServer()
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address() as { port: number }
+      server.close(() => resolve(port))
+    })
+  })
+}
+
+const inMemoryAskar = (name: string) =>
+  new AskarModule({
+    askar: askarNodeJS,
+    store: {
+      id: `${name}-${crypto.randomUUID()}`,
+      key: name,
+      database: { type: 'sqlite', config: { inMemory: true } },
+    },
+  })
+
+/**
+ * A mediator like one a Bifold wallet is provisioned with: WebSocket inbound, speaking Coordinate Mediation 1.0
+ * and, unless `versions` says otherwise, 2.0.
+ *
+ * How it forwards matters, and no single choice serves every wallet with a Credo 0.8 mediator:
+ * - DirectDelivery (deliver over an open socket, queue otherwise) is what Bifold's implicit pickup from a
+ *   Coordinate Mediation 1.0 mediator needs. But Credo then fails to queue a DIDComm v2 forward for a wallet
+ *   that is offline, and the message is lost.
+ * - QueueAndLiveModeDelivery serves Message Pickup 4.0 (Credo's choice with a Coordinate Mediation 2.0
+ *   mediator), but not implicit pickup.
+ */
+export async function startMediator(
+  versions: DidCommVersion[] = ['v1', 'v2'],
+  messageForwardingStrategy = versions.includes('v2')
+    ? DidCommMessageForwardingStrategy.QueueAndLiveModeDelivery
+    : DidCommMessageForwardingStrategy.DirectDelivery
+) {
+  const port = await freePort()
+  const endpoint = `ws://127.0.0.1:${port}`
+  const agent = new Agent({
+    config: { logger: logger() },
+    dependencies: agentDependencies,
+    modules: {
+      askar: inMemoryAskar('mediator'),
+      didcomm: new DidCommModule({
+        endpoints: [endpoint],
+        didcommVersions: versions,
+        transports: {
+          inbound: [new DidCommWsInboundTransport({ port })],
+          outbound: [new DidCommWsOutboundTransport(), new DidCommHttpOutboundTransport()],
+        },
+        // Out-of-band 2.0 has no handshake: the inviter makes the connection when the first message arrives
+        connections: { autoAcceptConnections: true, autoCreateConnectionOnFirstMessage: true },
+        mediator: {
+          autoAcceptMediationRequests: true,
+          mediationProtocolVersions: versions,
+          messageForwardingStrategy,
+        },
+      }),
+    },
+  })
+  await agent.initialize()
+  return agent
+}
+
+export type Mediator = Awaited<ReturnType<typeof startMediator>>
+
+export async function mediatorInvitationUrl(mediator: Mediator, version: DidCommVersion) {
+  const { outOfBandInvitation } = await mediator.didcomm.oob.createInvitation({
+    didCommVersion: version,
+    multiUseInvitation: true,
+    goalCode: 'aries.vc.mediate',
+  })
+  return outOfBandInvitation.toUrl({ domain: 'https://mediator.example' })
+}
+
+/**
+ * An issuer and verifier: HTTP inbound, AnonCreds over Issue Credential 2.0 and Present Proof 2.0, with
+ * did:indy schemas and credential definitions in the shared registry.
+ */
+export async function startIssuer(name: string, registry: SharedIndyRegistry, versions: DidCommVersion[]) {
+  const port = await freePort()
+  const tailsFileService = new ServedTailsFileService()
+  await tailsFileService.start()
+  const agent = new Agent({
+    config: { logger: logger() },
+    dependencies: agentDependencies,
+    modules: {
+      askar: inMemoryAskar(name),
+      anoncreds: new AnonCredsModule({ anoncreds: anoncredsNodeJS, registries: [registry], tailsFileService }),
+      dids: new DidsModule({ resolvers: [new PeerDidResolver(), new KeyDidResolver()] }),
+      didcomm: new DidCommModule({
+        endpoints: [`http://127.0.0.1:${port}`],
+        didcommVersions: versions,
+        transports: {
+          inbound: [new DidCommHttpInboundTransport({ port })],
+          outbound: [new DidCommHttpOutboundTransport(), new DidCommWsOutboundTransport()],
+        },
+        // Out-of-band 2.0 has no handshake: the inviter makes the connection when the first message arrives
+        connections: { autoAcceptConnections: true, autoCreateConnectionOnFirstMessage: true },
+        credentials: {
+          autoAcceptCredentials: DidCommAutoAcceptCredential.ContentApproved,
+          credentialProtocols: [
+            new DidCommCredentialV2Protocol({ credentialFormats: [new AnonCredsDidCommCredentialFormatService()] }),
+          ],
+        },
+        proofs: {
+          autoAcceptProofs: DidCommAutoAcceptProof.ContentApproved,
+          proofProtocols: [new DidCommProofV2Protocol({ proofFormats: [new AnonCredsDidCommProofFormatService()] })],
+        },
+      }),
+    },
+  })
+  await agent.initialize()
+  const stop = async () => {
+    await agent.shutdown()
+    await tailsFileService.stop()
+  }
+  return Object.assign(agent, { stop, label: name })
+}
+
+export type Issuer = Awaited<ReturnType<typeof startIssuer>>
+
+export interface WalletSecret {
+  id: string
+  key: string
+  salt: string
+}
+
+export const newWalletSecret = (): WalletSecret => ({
+  id: `bifold-${crypto.randomUUID()}`,
+  key: 'e2e-key',
+  salt: 'e2e',
+})
+
+/**
+ * The wallet: Bifold's getAgentModules and the transports and link secret that useBifoldAgentSetup adds.
+ * One substitution: the AnonCreds registries. Bifold's Indy VDR registry would ask a real ledger, so the
+ * shared registry answers for the did:indy:e2e:test namespace.
+ */
+export async function startWallet(options: {
+  walletSecret: WalletSecret
+  mediatorInvitationUrl: string
+  enableDidCommV2: boolean
+  registry: SharedIndyRegistry
+}) {
+  const modules = getAgentModules({
+    walletSecret: options.walletSecret,
+    indyNetworks: [],
+    mediatorInvitationUrl: options.mediatorInvitationUrl,
+    enableDidCommV2: options.enableDidCommV2,
+  })
+  const agent = new Agent({
+    config: { logger: logger(), autoUpdateStorageOnStartup: true },
+    dependencies: agentDependencies,
+    modules: {
+      ...modules,
+      anoncreds: new AnonCredsModule({ anoncreds: anoncredsNodeJS, registries: [options.registry] }),
+    },
+  })
+  agent.modules.didcomm.registerOutboundTransport(new DidCommWsOutboundTransport())
+  agent.modules.didcomm.registerOutboundTransport(new DidCommHttpOutboundTransport())
+  await agent.initialize()
+  await createLinkSecretIfRequired(agent as never)
+  return agent
+}
+
+export type Wallet = Awaited<ReturnType<typeof startWallet>>
