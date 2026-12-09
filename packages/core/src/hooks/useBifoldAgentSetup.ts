@@ -11,6 +11,11 @@ import { DispatchAction } from '../contexts/reducers/store'
 import { useStore } from '../contexts/store'
 import { WalletSecret } from '../types/security'
 import { createLinkSecretIfRequired, getAgentModules } from '../utils/agent'
+import {
+  isDidCommV2Invitation,
+  mediatorWithoutDidCommV2,
+  replaceDidCommV2DefaultMediator,
+} from '../utils/mediatorhelpers'
 import { migrateToAskar } from '../utils/migration'
 
 export type AgentSetupReturnType = {
@@ -118,7 +123,13 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
 
   const initializeAgent = useCallback(
     async (walletSecret: WalletSecret): Promise<void> => {
-      const mediatorUrl = store.preferences.selectedMediator
+      // With DIDComm v2 off, a v2 mediator (Coordinate Mediation 2.0) cannot be reached: use one of the wallet's
+      // other mediators, or none.
+      const fallbackMediatorUrl = enableDidCommV2 ? '' : mediatorWithoutDidCommV2(store.preferences.availableMediators)
+      const mediatorUrl =
+        !enableDidCommV2 && isDidCommV2Invitation(store.preferences.selectedMediator)
+          ? fallbackMediatorUrl
+          : store.preferences.selectedMediator
       logger.info('Checking for existing agent...')
       if (agentInstanceRef.current) {
         const restartedAgent = await restartExistingAgent(agentInstanceRef.current)
@@ -148,6 +159,12 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         throw e
       }
 
+      // The selected mediator is left as it is (not saved): this runs at every start, and a change to the selection
+      // would set the agent up again. The selection applies again when DIDComm v2 is turned back on.
+      if (!enableDidCommV2 && (await replaceDidCommV2DefaultMediator(newAgent, fallbackMediatorUrl))) {
+        logger.info(`Replaced the DIDComm v2 default mediator with '${fallbackMediatorUrl}'`)
+      }
+
       logger.info('Creating link secret if required...')
       await createLinkSecretIfRequired(newAgent)
 
@@ -166,6 +183,8 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       migrateIfRequired,
       warmUpCache,
       store.preferences.selectedMediator,
+      store.preferences.availableMediators,
+      enableDidCommV2,
       bridge,
     ]
   )

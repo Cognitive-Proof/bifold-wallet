@@ -78,12 +78,15 @@ const inMemoryAskar = (name: string) => {
  *   that is offline, and the message is lost.
  * - QueueAndLiveModeDelivery serves Message Pickup 4.0 (Credo's choice with a Coordinate Mediation 2.0
  *   mediator), but not implicit pickup.
+ * E2E_MEDIATOR_FORWARDING (a strategy name) overrides the choice, for example DirectDelivery to test a wallet
+ * with DIDComm v2 off against a mediator that also speaks v2.
  */
 export async function startMediator(
   versions: DidCommVersion[] = ['v1', 'v2'],
-  messageForwardingStrategy = versions.includes('v2')
-    ? DidCommMessageForwardingStrategy.QueueAndLiveModeDelivery
-    : DidCommMessageForwardingStrategy.DirectDelivery
+  messageForwardingStrategy = (process.env.E2E_MEDIATOR_FORWARDING as DidCommMessageForwardingStrategy | undefined) ??
+    (versions.includes('v2')
+      ? DidCommMessageForwardingStrategy.QueueAndLiveModeDelivery
+      : DidCommMessageForwardingStrategy.DirectDelivery)
 ) {
   const port = await freePort('E2E_MEDIATOR_PORT')
   const endpoint = `ws://127.0.0.1:${port}`

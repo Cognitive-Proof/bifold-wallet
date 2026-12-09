@@ -4,8 +4,10 @@
 //
 //   npm run peers
 //
-// It prints two invitations: the mediator's (paste it in the app first, to switch to this mediator) and the
-// issuer's. A control server on http://127.0.0.1:4999 lets you act as the issuer:
+// It prints the mediator's invitations (paste one in the app first, to switch to this mediator): Coordinate
+// Mediation 2.0, and 1.0 for a wallet with DIDComm v2 off (start the peers with E2E_MEDIATOR_FORWARDING=DirectDelivery
+// for that wallet's implicit pickup). Then the issuer's. A control server on http://127.0.0.1:4999 lets you act as
+// the issuer:
 //   curl 127.0.0.1:4999/state                         connections and chat messages
 //   curl -X POST 127.0.0.1:4999/send -d 'Hello'       send a chat message on the latest connection
 //   curl -X POST 127.0.0.1:4999/invitation?v=v1       a new issuer invitation (v1 or v2)
@@ -59,7 +61,9 @@ let latestConnectionId: string | undefined
 issuer.events.on<DidCommConnectionStateChangedEvent>(
   DidCommConnectionEventTypes.DidCommConnectionStateChanged,
   async ({ payload: { connectionRecord } }) => {
-    log(`issuer connection ${connectionRecord.id} -> ${connectionRecord.state} (${connectionRecord.didcommVersion ?? 'v1'})`)
+    log(
+      `issuer connection ${connectionRecord.id} -> ${connectionRecord.state} (${connectionRecord.didcommVersion ?? 'v1'})`
+    )
     if (connectionRecord.state !== DidCommDidExchangeState.Completed) return
     latestConnectionId = connectionRecord.id
     await issuer.modules.didcomm.basicMessages.sendMessage(
@@ -81,11 +85,13 @@ issuer.events.on(DidCommBasicMessageEventTypes.DidCommBasicMessageV2StateChanged
 
 const invitations = {
   mediator: await mediatorInvitationUrl(mediator, 'v2'),
+  mediatorV1: await mediatorInvitationUrl(mediator, 'v1'),
   issuerV2: await issuerInvitation('v2'),
   issuerV1: await issuerInvitation('v1'),
 }
 if (INVITATIONS_FILE) writeFileSync(INVITATIONS_FILE, JSON.stringify(invitations, null, 2))
 log('Mediator invitation (Coordinate Mediation 2.0):', invitations.mediator)
+log('Mediator invitation (Coordinate Mediation 1.0, for DIDComm v2 off):', invitations.mediatorV1)
 log('Issuer invitation (out-of-band 2.0):', invitations.issuerV2)
 log('Issuer invitation (out-of-band 1.1):', invitations.issuerV1)
 
@@ -105,7 +111,12 @@ createServer(async (req, res) => {
       res.end(
         JSON.stringify(
           {
-            connections: connections.map((c) => ({ id: c.id, state: c.state, didcommVersion: c.didcommVersion, theirDid: c.theirDid })),
+            connections: connections.map((c) => ({
+              id: c.id,
+              state: c.state,
+              didcommVersion: c.didcommVersion,
+              theirDid: c.theirDid,
+            })),
             messages: messages
               .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
               .map((m) => ({ connectionId: m.connectionId, role: m.role, content: m.content, sentTime: m.sentTime })),
