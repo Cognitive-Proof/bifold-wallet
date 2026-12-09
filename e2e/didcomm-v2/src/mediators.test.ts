@@ -91,10 +91,11 @@ for (const setup of [
 
 describe('Coordinate Mediation 2.0 mediator with direct delivery', () => {
   // Credo 0.8 mediator bug: with DirectDelivery it can't queue a DIDComm v2 forward for an offline recipient
-  // ("Could not decode data from base58 string"), and drops the message. Remove `todo` once Credo fixes it.
+  // ("Could not decode data from base58 string"), and drops the message. Remove `todo` once Credo fixes it:
+  // https://github.com/digital-credential-frameworks/credo-ts/issues/3414
   test(
     'keeps v2 messages sent while the wallet was closed',
-    { todo: 'Credo mediator drops offline v2 forwards' },
+    { todo: 'Credo mediator drops offline v2 forwards: digital-credential-frameworks/credo-ts#3414' },
     async () => {
       const registry = new SharedIndyRegistry()
       const walletSecret = newWalletSecret()

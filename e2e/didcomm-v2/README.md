@@ -37,7 +37,7 @@ One substitution: the wallet's AnonCreds registry. Bifold's Indy VDR registry as
 - **The inviter only learns of the wallet from its first message.** Out-of-band 2.0 has no handshake, so the inviter has to run with `autoCreateConnectionOnFirstMessage`, and the wallet has to send something. `connectFromInvitation` now sends a trust ping after a v2 invitation.
 - **A v2 contact is named after the invitation's goal.** Out-of-band 2.0 invitations carry no label, so an issuer should put its name in `goal`.
 - **DIDComm v2 needs a Coordinate Mediation 2.0 mediator.** Behind a 1.0 mediator, Credo refuses out-of-band 2.0 invitations. v1 contacts work through a 2.0 mediator.
-- **A Credo 0.8 mediator can't serve both kinds of wallet yet.** Implicit pickup, which is Bifold's choice with a 1.0 mediator, needs `DirectDelivery`. With that strategy Credo drops a v2 forward for an offline wallet ("Could not decode data from base58 string"). `QueueAndLiveModeDelivery` serves v2 (Message Pickup 4.0) but not implicit pickup. The test for this is marked `todo`.
+- **A Credo 0.8 mediator can't serve both kinds of wallet yet.** Implicit pickup, which is Bifold's choice with a 1.0 mediator, needs `DirectDelivery`. With that strategy Credo drops a v2 forward for an offline wallet ("Could not decode data from base58 string"). `QueueAndLiveModeDelivery` serves v2 (Message Pickup 4.0) but not implicit pickup. The test for this is marked `todo`. Reported as [credo-ts#3414](https://github.com/digital-credential-frameworks/credo-ts/issues/3414).
 
 ## Not covered here
 
