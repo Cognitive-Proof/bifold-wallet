@@ -9,6 +9,10 @@
 //   curl 127.0.0.1:4999/state                         connections and chat messages
 //   curl -X POST 127.0.0.1:4999/send -d 'Hello'       send a chat message on the latest connection
 //   curl -X POST 127.0.0.1:4999/invitation?v=v1       a new issuer invitation (v1 or v2)
+//
+// On an Android emulator 127.0.0.1 is the emulator itself. Give the peers fixed ports and map them:
+//   E2E_MEDIATOR_PORT=5001 E2E_ISSUER_PORT=5002 npm run peers
+//   adb reverse tcp:5001 tcp:5001 && adb reverse tcp:5002 tcp:5002
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'

@@ -66,7 +66,7 @@ if (!bcovrin) throw new Error('No bcovrin:test ledger in Bifold ledgers.json')
 const seed = SEED_FILE && existsSync(SEED_FILE) ? readFileSync(SEED_FILE, 'utf8').trim() : randomBytes(16).toString('hex')
 if (seed.length !== 32) throw new Error('The seed must be 32 characters')
 
-const port = await freePort()
+const port = await freePort('BCOVRIN_PORT')
 const issuer = new Agent({
   dependencies: agentDependencies,
   modules: {

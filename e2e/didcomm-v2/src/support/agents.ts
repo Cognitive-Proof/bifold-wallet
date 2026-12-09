@@ -31,7 +31,13 @@ import { ServedTailsFileService } from './tails'
 const logger = () =>
   new ConsoleLogger(process.env.CREDO_LOG ? LogLevel[process.env.CREDO_LOG as keyof typeof LogLevel] : LogLevel.Off)
 
-export async function freePort(): Promise<number> {
+/**
+ * A free port, or the port in the environment variable `fixedPortVariable` when that is set. A fixed port lets an
+ * Android emulator reach the agent through `adb reverse tcp:<port> tcp:<port>`.
+ */
+export async function freePort(fixedPortVariable?: string): Promise<number> {
+  const fixed = fixedPortVariable ? process.env[fixedPortVariable] : undefined
+  if (fixed) return Number(fixed)
   return new Promise((resolve) => {
     const server = createServer()
     server.listen(0, '127.0.0.1', () => {
@@ -79,7 +85,7 @@ export async function startMediator(
     ? DidCommMessageForwardingStrategy.QueueAndLiveModeDelivery
     : DidCommMessageForwardingStrategy.DirectDelivery
 ) {
-  const port = await freePort()
+  const port = await freePort('E2E_MEDIATOR_PORT')
   const endpoint = `ws://127.0.0.1:${port}`
   const agent = new Agent({
     config: { logger: logger() },
@@ -123,7 +129,7 @@ export async function mediatorInvitationUrl(mediator: Mediator, version: DidComm
  * did:indy schemas and credential definitions in the shared registry.
  */
 export async function startIssuer(name: string, registry: SharedIndyRegistry, versions: DidCommVersion[]) {
-  const port = await freePort()
+  const port = await freePort('E2E_ISSUER_PORT')
   const tailsFileService = new ServedTailsFileService()
   await tailsFileService.start()
   const agent = new Agent({
