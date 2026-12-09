@@ -8,7 +8,9 @@
   },
   "scripts": {
     "test": "node --import ./register.mjs --test --test-concurrency=1 --test-timeout=180000 src/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "peers": "node --import ./register.mjs src/simulator-peers.ts",
+    "bcovrin-issuer": "node --import ./register.mjs src/simulator-bcovrin-issuer.ts"
   },
   "dependencies": {
     "@credo-ts/anoncreds": "0.8.0-alpha-20261203095846",
