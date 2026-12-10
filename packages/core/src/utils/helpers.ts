@@ -56,6 +56,7 @@ import { connectFromInvitation } from './invitations'
 import { isOpenIdCredentialOffer, isOpenIdPresentationRequest } from './parsers'
 import { isMediatorInvitation } from './mediatorhelpers'
 import { isCertEnrollInvitationUrl } from '../modules/cawg-cert-enroll/protocol'
+import { isSignoffInvitationUrl } from '../modules/cawg-signoff/protocol'
 import { TFunction } from 'i18next'
 
 export { parsedCredDefNameFromCredential } from './cred-def'
@@ -1131,6 +1132,15 @@ export const connectFromScanOrDeepLink = async (
     if (isCertEnrollInvitationUrl(uri)) {
       navigation.navigate(Stacks.ConnectionStack as any, {
         screen: Screens.CawgCertEnroll,
+        params: { invitationUrl: uri.trim() },
+      })
+
+      return
+    }
+    // CAWG Sign-off (sign off on an asset, or grant a delegation): its own screen, which runs the exchange
+    if (isSignoffInvitationUrl(uri)) {
+      navigation.navigate(Stacks.ConnectionStack as any, {
+        screen: Screens.CawgSignoff,
         params: { invitationUrl: uri.trim() },
       })
 
