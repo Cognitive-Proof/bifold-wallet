@@ -6,6 +6,7 @@ import HeaderRightHome from '../components/buttons/HeaderHome'
 import IconButton, { ButtonLocation } from '../components/buttons/IconButton'
 import { useTheme } from '../contexts/theme'
 import CawgCertEnroll from '../screens/CawgCertEnroll'
+import CawgSignoff from '../screens/CawgSignoff'
 import Connection from '../screens/Connection'
 import { DeliveryStackParams, Screens } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
@@ -37,7 +38,11 @@ const DeliveryStack: React.FC = () => {
         ...ScreenOptionsDictionary[Screens.Connection],
       }}
     >
-      <Stack.Screen name={Screens.OpenIDConnection} component={OpenIDConnection} options={{ ...defaultStackOptions, headerShown: false }} />
+      <Stack.Screen
+        name={Screens.OpenIDConnection}
+        component={OpenIDConnection}
+        options={{ ...defaultStackOptions, headerShown: false }}
+      />
       <Stack.Screen name={Screens.Connection} component={Connection} options={{ ...defaultStackOptions }} />
       <Stack.Screen
         name={Screens.CawgCertEnroll}
@@ -45,6 +50,14 @@ const DeliveryStack: React.FC = () => {
         options={{
           title: t('CawgCertEnroll.Title'),
           ...ScreenOptionsDictionary[Screens.CawgCertEnroll],
+        }}
+      />
+      <Stack.Screen
+        name={Screens.CawgSignoff}
+        component={CawgSignoff}
+        options={{
+          title: t('CawgSignoff.Title'),
+          ...ScreenOptionsDictionary[Screens.CawgSignoff],
         }}
       />
       <Stack.Screen

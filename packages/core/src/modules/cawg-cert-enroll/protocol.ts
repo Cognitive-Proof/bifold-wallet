@@ -61,14 +61,14 @@ export interface ProofSigner {
 
 /** What a proof signs: the message's addressing and the SHA-256 of JCS of its body and of every other attachment's
  *  data. Proof attachments are left out, so `proof` and `prior-proof` sign the same statement. */
-export function proofStatement(msg: DidCommV2PlaintextMessage) {
+export function proofStatement(msg: DidCommV2PlaintextMessage, statementType: string = PROOF_STATEMENT_TYPE) {
   const attachments: Record<string, string> = {}
   ;(msg.attachments ?? []).forEach((a, n) => {
     if (a.id === PROOF_ID || a.id === PRIOR_PROOF_ID) return
     attachments[a.id ?? `#${n}`] = b64url(sha256(utf8(jcs(a.data))))
   })
   return {
-    type: PROOF_STATEMENT_TYPE,
+    type: statementType,
     message: { id: msg.id, type: msg.type, thid: msg.thid ?? null, from: msg.from ?? null, to: msg.to ?? null },
     body_sha256: b64url(sha256(utf8(jcs(msg.body ?? {})))),
     attachments_sha256: attachments,
@@ -77,14 +77,15 @@ export function proofStatement(msg: DidCommV2PlaintextMessage) {
 
 /** Adds a proof attachment (`proof`, or `prior-proof` for the old key in a renewal) to `msg`, whose addressing,
  *  body and other attachments must be final. The JWS is compact with a detached payload: EdDSA over JCS of the
- *  statement. */
+ *  statement. `statementType` is the protocol's proof type (CAWG Sign-off has its own). */
 export async function attachProof(
   msg: DidCommV2PlaintextMessage,
   signer: ProofSigner,
-  id: typeof PROOF_ID | typeof PRIOR_PROOF_ID = PROOF_ID
+  id: typeof PROOF_ID | typeof PRIOR_PROOF_ID = PROOF_ID,
+  statementType: string = PROOF_STATEMENT_TYPE
 ): Promise<DidCommV2PlaintextMessage> {
   if (!msg.from || !msg.to) throw new Error('set from and to before adding a proof')
-  const statement = proofStatement(msg)
+  const statement = proofStatement(msg, statementType)
   const header = b64url(utf8(jcs({ alg: 'EdDSA', kid: signer.kid })))
   const signature = await signer.sign(utf8(`${header}.${b64url(utf8(jcs(statement)))}`))
   return {

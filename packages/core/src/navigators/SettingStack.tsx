@@ -16,6 +16,7 @@ import Tours from '../screens/Tours'
 import AutoLock from '../screens/AutoLock'
 import ConfigureMediator from '../screens/ConfigureMediator'
 import PINChangeSuccessScreen from '../screens/PINChangeSuccess'
+import CawgSignoffGrants from '../screens/CawgSignoffGrants'
 import { Screens, SettingStackParams } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 
@@ -64,6 +65,15 @@ const SettingStack: React.FC = () => {
           title: t('Screens.Language'),
           headerBackTestID: testIdWithKey('Back'),
           ...ScreenOptionsDictionary[Screens.Language],
+        }}
+      />
+      <Stack.Screen
+        name={Screens.CawgSignoffGrants}
+        component={CawgSignoffGrants}
+        options={{
+          title: t('CawgSignoff.GrantsTitle'),
+          headerBackTestID: testIdWithKey('Back'),
+          ...ScreenOptionsDictionary[Screens.CawgSignoffGrants],
         }}
       />
       <Stack.Screen
