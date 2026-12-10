@@ -5,6 +5,7 @@ import {
   isDidCommV2Invitation,
   mediatorWithoutDidCommV2,
   replaceDidCommV2DefaultMediator,
+  setMediationToDefault,
 } from '../../src/utils/mediatorhelpers'
 
 const base64 = (json: object) => Buffer.from(JSON.stringify(json)).toString('base64')
@@ -127,5 +128,75 @@ describe('replaceDidCommV2DefaultMediator', () => {
     expect(clearDefaultMediator).toHaveBeenCalled()
     expect(mediationRecipient.provision).not.toHaveBeenCalled()
     expect(mediationRecipient.initiateMessagePickup).not.toHaveBeenCalled()
+  })
+})
+
+describe('setMediationToDefault', () => {
+  const routing = { endpoints: ['didcomm:transport/queue'], routingKeys: [] }
+
+  const makeAgent = (existing: { id: string; isReady: boolean } | null) => {
+    const newConnection = { id: 'new-connection', isReady: false }
+    const ready = { id: 'new-connection', isReady: true }
+    const mediation = { id: 'new-mediation' }
+    const mediationRecipient = {
+      getRouting: jest.fn().mockResolvedValue(routing),
+      provision: jest.fn().mockResolvedValue(mediation),
+      findDefaultMediator: jest.fn().mockResolvedValue({ id: 'old-mediation' }),
+      setDefaultMediator: jest.fn().mockResolvedValue(undefined),
+    }
+    const oob = {
+      parseInvitation: jest.fn().mockResolvedValue({ id: 'invitation' }),
+      findByReceivedInvitationId: jest.fn().mockResolvedValue(existing ? { id: 'oob' } : null),
+      receiveInvitation: jest.fn().mockResolvedValue({ connectionRecord: newConnection }),
+      deleteById: jest.fn().mockResolvedValue(undefined),
+    }
+    const connections = {
+      findAllByOutOfBandId: jest.fn().mockResolvedValue(existing ? [existing] : []),
+      returnWhenIsConnected: jest.fn().mockResolvedValue(ready),
+      deleteById: jest.fn().mockResolvedValue(undefined),
+    }
+    const agent = {
+      config: { logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() } },
+      modules: { didcomm: { mediationRecipient, oob, connections } },
+    } as unknown as Agent
+    return { agent, mediationRecipient, oob, connections, ready, mediation }
+  }
+
+  test('connects with a label and routing of its own, then makes the mediator the default', async () => {
+    const { agent, mediationRecipient, oob, ready, mediation } = makeAgent(null)
+
+    await expect(setMediationToDefault(agent, v1Mediator)).resolves.toBe(true)
+    expect(mediationRecipient.getRouting).toHaveBeenCalledWith({ useDefaultMediator: false })
+    expect(oob.receiveInvitation).toHaveBeenCalledWith({ id: 'invitation' }, { label: '', routing })
+    expect(mediationRecipient.provision).toHaveBeenCalledWith(ready)
+    expect(mediationRecipient.setDefaultMediator).toHaveBeenCalledWith(mediation)
+  })
+
+  test('replaces a connection that never completed instead of waiting on it', async () => {
+    const { agent, oob, connections } = makeAgent({ id: 'stale', isReady: false })
+
+    await expect(setMediationToDefault(agent, v1Mediator)).resolves.toBe(true)
+    expect(connections.deleteById).toHaveBeenCalledWith('stale')
+    expect(oob.deleteById).toHaveBeenCalledWith('oob')
+    expect(oob.receiveInvitation).toHaveBeenCalled()
+    expect(connections.returnWhenIsConnected).toHaveBeenCalledWith('new-connection')
+  })
+
+  test('reuses a completed connection', async () => {
+    const existing = { id: 'existing', isReady: true }
+    const { agent, mediationRecipient, oob, connections } = makeAgent(existing)
+
+    await expect(setMediationToDefault(agent, v1Mediator)).resolves.toBe(true)
+    expect(oob.receiveInvitation).not.toHaveBeenCalled()
+    expect(connections.deleteById).not.toHaveBeenCalled()
+    expect(mediationRecipient.provision).toHaveBeenCalledWith(existing)
+  })
+
+  test('is false, and leaves the default mediator alone, when the mediator cannot be provisioned', async () => {
+    const { agent, mediationRecipient, connections } = makeAgent(null)
+    connections.returnWhenIsConnected.mockRejectedValue(new Error('Timeout has occurred'))
+
+    await expect(setMediationToDefault(agent, v1Mediator)).resolves.toBe(false)
+    expect(mediationRecipient.setDefaultMediator).not.toHaveBeenCalled()
   })
 })

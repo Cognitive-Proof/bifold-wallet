@@ -776,6 +776,7 @@
     "ConfigureMediator": "Configurar Mediator",
     "ChangeMediator": "Change mediator (PT-BR)",
     "ChangeMediatorDescription": "Changing the mediator will restart the app. Do you want to continue? (PT-BR)",
+    "ChangeMediatorFailed": "Couldn’t reach that mediator. Your wallet still uses its current one. (PT-BR)",
     "GenericErrorMessages": "Generic error messages (PT-BR)",
     "EnableDidCommV2": "DIDComm v2 (applies after restart) (PT-BR)",
     "ToggleDidCommV2": "Toggle DIDComm v2 (PT-BR)",

@@ -800,6 +800,7 @@
     "ConfigureMediator": "Configurer le médiateur",
     "ChangeMediator": "Change mediator (FR)",
     "ChangeMediatorDescription": "Changing the mediator will restart the app. Do you want to continue? (FR)",
+    "ChangeMediatorFailed": "Couldn’t reach that mediator. Your wallet still uses its current one. (FR)",
     "GenericErrorMessages": "Generic error messages (FR)",
     "EnableDidCommV2": "DIDComm v2 (applies after restart) (FR)",
     "ToggleDidCommV2": "Toggle DIDComm v2 (FR)",

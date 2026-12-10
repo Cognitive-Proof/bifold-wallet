@@ -24,55 +24,69 @@ const provisionMediationRecordFromMediatorUrl = async (
   agent: Agent,
   url: string
 ): Promise<DidCommMediationRecord | undefined> => {
+  const { oob, connections, mediationRecipient } = agent.modules.didcomm
   try {
-    const invitation = await agent.modules.didcomm.oob.parseInvitation(url)
+    const invitation = await oob.parseInvitation(url)
     if (!invitation) {
       agent.config.logger.error(`No invitation found in URL: ${url}`)
       return undefined
     }
 
-    const outOfBandRecord = await agent.modules.didcomm.oob.findByReceivedInvitationId(invitation.id)
-    let [connection] = outOfBandRecord
-      ? await agent.modules.didcomm.connections.findAllByOutOfBandId(outOfBandRecord.id)
-      : []
+    const outOfBandRecord = await oob.findByReceivedInvitationId(invitation.id)
+    let [connection] = outOfBandRecord ? await connections.findAllByOutOfBandId(outOfBandRecord.id) : []
+
+    // A connection that never completed is left from an earlier attempt that failed: waiting on it would only time
+    // out, so start again from the invitation.
+    if (connection && !connection.isReady && outOfBandRecord) {
+      agent.config.logger.warn(`Mediator connection ${connection.id} never completed; connecting again`)
+      await connections.deleteById(connection.id)
+      await oob.deleteById(outOfBandRecord.id)
+      connection = undefined
+    }
 
     if (!connection) {
-      agent.config.logger.warn(`No connection found for out-of-band record: ${outOfBandRecord?.id}`)
-      const invite = await agent.modules.didcomm.oob.parseInvitation(url)
-      const { connectionRecord: newConnection } = await agent.modules.didcomm.oob.receiveInvitation(invite, {})
+      // As Credo provisions its own mediator: the connection to a mediator is routed by no other mediator, and the
+      // label must be a string (Credo 0.8 no longer fills one in, and refuses to send a request without it).
+      const routing = await mediationRecipient.getRouting({ useDefaultMediator: false })
+      const { connectionRecord: newConnection } = await oob.receiveInvitation(invitation, { label: '', routing })
 
       if (!newConnection) {
-        agent.config.logger.error(`Failed to create connection from invitation: ${JSON.stringify(invite, null, 2)}`)
+        agent.config.logger.error(`Failed to create connection from invitation: ${JSON.stringify(invitation, null, 2)}`)
         return
       }
       connection = newConnection
     }
 
-    const result = connection.isReady
-      ? connection
-      : await agent.modules.didcomm.connections.returnWhenIsConnected(connection.id)
-    return agent.modules.didcomm.mediationRecipient.provision(result)
+    const result = connection.isReady ? connection : await connections.returnWhenIsConnected(connection.id)
+    return mediationRecipient.provision(result)
   } catch (error) {
-    agent.config.logger.error(`Failed to get connection ID from mediator URL: ${error}`)
+    agent.config.logger.error(`Failed to provision the mediator from its URL: ${error}`)
     return
   }
 }
 
-export const setMediationToDefault = async (agent: Agent, mediatorUrl: string) => {
+/**
+ * Makes the mediator of `mediatorUrl` the default one, connecting to it and requesting mediation first if needed.
+ *
+ * @returns whether it is now the default mediator: false when it could not be reached or provisioned, and the
+ * default mediator is then unchanged
+ */
+export const setMediationToDefault = async (agent: Agent, mediatorUrl: string): Promise<boolean> => {
   const mediationRecord = await provisionMediationRecordFromMediatorUrl(agent, mediatorUrl)
   if (!mediationRecord) {
-    agent.config.logger.error(`No connection record found for mediator URL: ${mediatorUrl}`)
-    return
+    agent.config.logger.error(`Could not provision the mediator at ${mediatorUrl}`)
+    return false
   }
 
   const currentDefault = await agent.modules.didcomm.mediationRecipient.findDefaultMediator()
-  if (currentDefault?.connectionId === mediationRecord.id) {
-    agent.config.logger.info(`Default mediator already set for connection ID: ${mediationRecord.id}`)
-    return
+  if (currentDefault?.id === mediationRecord.id) {
+    agent.config.logger.info(`Default mediator already set: ${mediationRecord.id}`)
+    return true
   }
 
   await agent.modules.didcomm.mediationRecipient.setDefaultMediator(mediationRecord)
   agent.config.logger.info(`setting default mediator with record: ${JSON.stringify(mediationRecord)}`)
+  return true
 }
 
 /**

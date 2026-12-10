@@ -6,6 +6,7 @@ import { after, before, describe, test } from 'node:test'
 import { type DidCommBasicMessageRecord, DidCommMessageForwardingStrategy } from '@credo-ts/didcomm'
 
 import { getConnectionName } from '../../../packages/core/src/utils/contacts'
+import { setMediationToDefault } from '../../../packages/core/src/utils/mediatorhelpers'
 import {
   type Issuer,
   type Mediator,
@@ -88,6 +89,61 @@ for (const setup of [
     }
   })
 }
+
+describe('Switching mediators in Configure Mediator, with DIDComm v2 off', () => {
+  const registry = new SharedIndyRegistry()
+  const walletSecret = newWalletSecret()
+  let first: Mediator
+  let second: Mediator
+  let issuer: Issuer
+  let wallet: Wallet
+
+  before(async () => {
+    first = await startMediator(['v1'])
+    second = await startMediator(['v1'])
+    issuer = await startIssuer('Issuer', registry, ['v1'])
+    wallet = await startWallet({
+      walletSecret,
+      mediatorInvitationUrl: await mediatorInvitationUrl(first, 'v1'),
+      enableDidCommV2: false,
+      registry,
+    })
+  })
+
+  after(async () => {
+    await wallet?.shutdown()
+    await issuer?.stop()
+    await second?.shutdown()
+    await first?.shutdown()
+  })
+
+  test('a mediator that cannot be reached leaves the current one in place', async () => {
+    const gone = await startMediator(['v1'])
+    const goneUrl = await mediatorInvitationUrl(gone, 'v1')
+    await gone.shutdown()
+    const before = await wallet.modules.didcomm.mediationRecipient.findDefaultMediator()
+    assert.equal(await setMediationToDefault(wallet, goneUrl), false)
+    // Again: the connection left by the failed attempt is replaced, not waited on until it times out
+    const started = Date.now()
+    assert.equal(await setMediationToDefault(wallet, goneUrl), false)
+    assert.ok(Date.now() - started < 10_000, 'the retry fails fast')
+    assert.equal((await wallet.modules.didcomm.mediationRecipient.findDefaultMediator())?.id, before?.id)
+  })
+
+  test('switches to another v1 mediator, and the app starts on it and receives messages through it', async () => {
+    const secondUrl = await mediatorInvitationUrl(second, 'v1')
+    assert.equal(await setMediationToDefault(wallet, secondUrl), true)
+    const mediation = await wallet.modules.didcomm.mediationRecipient.findDefaultMediator()
+    assert.equal(mediation?.state, 'granted')
+    // The app saves the selection and restarts: a new agent provisioned with the selected mediator
+    await wallet.shutdown()
+    wallet = await startWallet({ walletSecret, mediatorInvitationUrl: secondUrl, enableDidCommV2: false, registry })
+    assert.equal((await wallet.modules.didcomm.mediationRecipient.findDefaultMediator())?.id, mediation?.id)
+    const { walletConnection, issuerConnection } = await connectFromIssuerInvitation(issuer, wallet, 'v1')
+    await issuer.modules.didcomm.basicMessages.sendMessage(issuerConnection.id, 'Hello through the new mediator')
+    await waitForMessage(wallet, walletConnection.id, 'Hello through the new mediator')
+  })
+})
 
 describe('Coordinate Mediation 2.0 mediator with direct delivery', () => {
   // Credo 0.8 mediator bug: with DirectDelivery it can't queue a DIDComm v2 forward for an offline recipient

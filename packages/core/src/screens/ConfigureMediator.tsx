@@ -1,10 +1,10 @@
 import { useAgent } from '@bifold/react-hooks'
-import { AgentContext } from '@credo-ts/core'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 import BouncyCheckbox from 'react-native-bouncy-checkbox'
+import Toast from 'react-native-toast-message'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons'
 import { useStore } from '../contexts/store'
@@ -14,9 +14,9 @@ import { ThemedText } from '../components/texts/ThemedText'
 import { testIdWithKey } from '../utils/testable'
 import { LockoutReason, useAuth } from '../contexts/auth'
 import DismissiblePopupModal from '../components/modals/DismissiblePopupModal'
+import { ToastType } from '../components/toast/BaseToast'
 import { Screens, SettingStackParams } from '../types/navigators'
 import { setMediationToDefault } from '../utils/mediatorhelpers'
-import { DidCommMediationRecipientService } from '@credo-ts/didcomm'
 
 type MediatorItem = {
   id: string
@@ -77,9 +77,14 @@ const ConfigureMediator = ({ route }: ConfigureMediatorProps) => {
   const confirmMediatorChange = async () => {
     if (!pendingMediatorId || !agent) return
 
-    await agent.context.dependencyManager.resolve<DidCommMediationRecipientService>(DidCommMediationRecipientService).clearDefaultMediator(agent.context as AgentContext)
-    agent.config.logger.info(`successfully cleared default mediator`)
-    await setMediationToDefault(agent, pendingMediatorId)
+    // Switch only once the new mediator is provisioned: setting it as the default unsets the current one. If it can't
+    // be reached, the wallet keeps its mediator (and keeps receiving messages) instead of being left with none.
+    const switched = await setMediationToDefault(agent, pendingMediatorId)
+    if (!switched) {
+      setIsModalVisible(false)
+      Toast.show({ type: ToastType.Error, text1: t('Settings.ChangeMediatorFailed') })
+      return
+    }
     dispatch({
       type: DispatchAction.SET_SELECTED_MEDIATOR,
       payload: [pendingMediatorId],
