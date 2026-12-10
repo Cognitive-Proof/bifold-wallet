@@ -96,15 +96,15 @@ const ProofProvider: React.FC<PropsWithChildren<Props>> = ({ agent, children }) 
     if (!agent || state.loading) return
 
     const proofAdded$ = recordsAddedByType(agent, DidCommProofExchangeRecord).subscribe((record) =>
-      setState(addRecord(record, state))
+      setState((prev) => addRecord(record, prev))
     )
 
     const proofUpdated$ = recordsUpdatedByType(agent, DidCommProofExchangeRecord).subscribe((record) =>
-      setState(updateRecord(record, state))
+      setState((prev) => updateRecord(record, prev))
     )
 
     const proofRemoved$ = recordsRemovedByType(agent, DidCommProofExchangeRecord).subscribe((record) =>
-      setState(removeRecord(record, state))
+      setState((prev) => removeRecord(record, prev))
     )
 
     return () => {
@@ -112,7 +112,7 @@ const ProofProvider: React.FC<PropsWithChildren<Props>> = ({ agent, children }) 
       proofUpdated$?.unsubscribe()
       proofRemoved$?.unsubscribe()
     }
-  }, [state, agent])
+  }, [state.loading, agent])
 
   return <ProofContext.Provider value={state}>{children}</ProofContext.Provider>
 }

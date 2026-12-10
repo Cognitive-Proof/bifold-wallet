@@ -61,15 +61,15 @@ const BasicMessageProvider: React.FC<PropsWithChildren<Props>> = ({ agent, child
     if (!agent || state.loading) return
 
     const basicMessageAdded$ = recordsAddedByType(agent, DidCommBasicMessageRecord).subscribe((record) =>
-      setState(addRecord(record, state)),
+      setState((prev) => addRecord(record, prev)),
     )
 
     const basicMessageUpdated$ = recordsUpdatedByType(agent, DidCommBasicMessageRecord).subscribe((record) =>
-      setState(updateRecord(record, state)),
+      setState((prev) => updateRecord(record, prev)),
     )
 
     const basicMessageRemoved$ = recordsRemovedByType(agent, DidCommBasicMessageRecord).subscribe((record) =>
-      setState(removeRecord(record, state)),
+      setState((prev) => removeRecord(record, prev)),
     )
 
     return () => {
@@ -77,7 +77,7 @@ const BasicMessageProvider: React.FC<PropsWithChildren<Props>> = ({ agent, child
       basicMessageUpdated$?.unsubscribe()
       basicMessageRemoved$?.unsubscribe()
     }
-  }, [state, agent])
+  }, [state.loading, agent])
 
   return <BasicMessageContext.Provider value={state}>{children}</BasicMessageContext.Provider>
 }

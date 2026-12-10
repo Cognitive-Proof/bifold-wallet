@@ -89,15 +89,15 @@ const CredentialProvider: React.FC<PropsWithChildren<Props>> = ({ agent, childre
     if (!agent || state.loading) return
 
     const credentialAdded$ = recordsAddedByType(agent, DidCommCredentialExchangeRecord).subscribe((record) =>
-      setState(addRecord(record, state)),
+      setState((prev) => addRecord(record, prev)),
     )
 
     const credentialUpdated$ = recordsUpdatedByType(agent, DidCommCredentialExchangeRecord).subscribe((record) =>
-      setState(updateRecord(record, state)),
+      setState((prev) => updateRecord(record, prev)),
     )
 
     const credentialRemoved$ = recordsRemovedByType(agent, DidCommCredentialExchangeRecord).subscribe((record) =>
-      setState(removeRecord(record, state)),
+      setState((prev) => removeRecord(record, prev)),
     )
 
     return () => {
@@ -105,7 +105,7 @@ const CredentialProvider: React.FC<PropsWithChildren<Props>> = ({ agent, childre
       credentialUpdated$?.unsubscribe()
       credentialRemoved$?.unsubscribe()
     }
-  }, [state, agent])
+  }, [state.loading, agent])
 
   return <CredentialContext.Provider value={state}>{children}</CredentialContext.Provider>
 }

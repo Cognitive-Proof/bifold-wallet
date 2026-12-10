@@ -102,16 +102,16 @@ const ProofFormatDataProvider: React.FC<PropsWithChildren<Props>> = ({ agent, ch
 
     const proofAdded$ = recordsAddedByType(agent, DidCommProofExchangeRecord).subscribe(async (record) => {
       const formatData = await agent.modules.didcomm.proofs.getFormatData(record.id)
-      setState(addRecord({ ...formatData, id: record.id }, state))
+      setState((prev) => addRecord({ ...formatData, id: record.id }, prev))
     })
 
     const proofUpdate$ = recordsUpdatedByType(agent, DidCommProofExchangeRecord).subscribe(async (record) => {
       const formatData = await agent.modules.didcomm.proofs.getFormatData(record.id)
-      setState(updateRecord({ ...formatData, id: record.id }, state))
+      setState((prev) => updateRecord({ ...formatData, id: record.id }, prev))
     })
 
     const proofRemove$ = recordsRemovedByType(agent, DidCommProofExchangeRecord).subscribe((record) =>
-      setState(removeRecord(record, state))
+      setState((prev) => removeRecord(record, prev))
     )
 
     return () => {
@@ -119,7 +119,7 @@ const ProofFormatDataProvider: React.FC<PropsWithChildren<Props>> = ({ agent, ch
       proofUpdate$.unsubscribe()
       proofRemove$.unsubscribe()
     }
-  }, [state, agent])
+  }, [state.loading, agent])
 
   return <ProofFormatDataContext.Provider value={state}>{children}</ProofFormatDataContext.Provider>
 }

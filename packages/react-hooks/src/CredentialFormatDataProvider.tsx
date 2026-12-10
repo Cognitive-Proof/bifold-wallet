@@ -108,19 +108,19 @@ const CredentialFormatDataProvider: React.FC<PropsWithChildren<Props>> = ({ agen
     const credentialAdded$ = recordsAddedByType(agent, DidCommCredentialExchangeRecord).subscribe(
       async (record: DidCommCredentialExchangeRecord) => {
         const formatData = await fetchCredentialInformation(agent, record)
-        setState(addRecord(formatData, state))
+        setState((prev) => addRecord(formatData, prev))
       },
     )
 
     const credentialUpdate$ = recordsUpdatedByType(agent, DidCommCredentialExchangeRecord).subscribe(
       async (record: DidCommCredentialExchangeRecord) => {
         const formatData = await fetchCredentialInformation(agent, record)
-        setState(updateRecord(formatData, state))
+        setState((prev) => updateRecord(formatData, prev))
       },
     )
 
     const credentialRemove$ = recordsRemovedByType(agent, DidCommCredentialExchangeRecord).subscribe((record) =>
-      setState(removeRecord(record.id, state)),
+      setState((prev) => removeRecord(record.id, prev)),
     )
 
     return () => {
@@ -128,7 +128,7 @@ const CredentialFormatDataProvider: React.FC<PropsWithChildren<Props>> = ({ agen
       credentialUpdate$.unsubscribe()
       credentialRemove$.unsubscribe()
     }
-  }, [state, agent])
+  }, [state.loading, agent])
 
   return <CredentialFormatDataContext.Provider value={state}>{children}</CredentialFormatDataContext.Provider>
 }

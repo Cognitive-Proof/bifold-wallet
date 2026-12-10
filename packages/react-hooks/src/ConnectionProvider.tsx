@@ -88,15 +88,15 @@ const ConnectionProvider: React.FC<PropsWithChildren<Props>> = ({ agent, childre
     if (!agent || state.loading) return
 
     const connectionAdded$ = recordsAddedByType(agent, DidCommConnectionRecord).subscribe((record) =>
-      setState(addRecord(record, state)),
+      setState((prev) => addRecord(record, prev)),
     )
 
     const connectionUpdated$ = recordsUpdatedByType(agent, DidCommConnectionRecord).subscribe((record) =>
-      setState(updateRecord(record, state)),
+      setState((prev) => updateRecord(record, prev)),
     )
 
     const connectionRemoved$ = recordsRemovedByType(agent, DidCommConnectionRecord).subscribe((record) =>
-      setState(removeRecord(record, state)),
+      setState((prev) => removeRecord(record, prev)),
     )
 
     return () => {
@@ -104,7 +104,7 @@ const ConnectionProvider: React.FC<PropsWithChildren<Props>> = ({ agent, childre
       connectionUpdated$.unsubscribe()
       connectionRemoved$.unsubscribe()
     }
-  }, [state, agent])
+  }, [state.loading, agent])
 
   return <ConnectionContext.Provider value={state}>{children}</ConnectionContext.Provider>
 }
