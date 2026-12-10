@@ -41,6 +41,7 @@ import { anoncreds } from '@hyperledger/anoncreds-react-native'
 import { askar } from '@openwallet-foundation/askar-react-native'
 import { indyVdr } from '@hyperledger/indy-vdr-react-native'
 import Config from 'react-native-config'
+import { CertEnrollModule } from '../modules/cawg-cert-enroll/CertEnrollModule'
 import { WalletSecret } from '../types/security'
 
 interface GetAgentModulesOptions {
@@ -137,6 +138,8 @@ export function getAgentModules({
         mediationProtocolVersions: didcommVersions,
       },
     }),
+    // CAWG Certificate Enrollment 1.0 runs over DIDComm v2
+    ...(enableDidCommV2 ? { cawgCertEnroll: new CertEnrollModule() } : {}),
     dcql: new DcqlModule(),
     openid4vc: new OpenId4VcModule(),
     ...(mdocTrustedCertificate

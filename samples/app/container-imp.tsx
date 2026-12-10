@@ -1,5 +1,8 @@
-import { BifoldLogger, Container, TokenMapping } from '@bifold/core'
+import { BifoldLogger, Container, TOKENS, TokenMapping } from '@bifold/core'
 import { DependencyContainer } from 'tsyringe'
+
+/** did-com-o-tron's CAWG test root ("Test CAWG Root"): base64url(SHA-256(DER)). For development only. */
+const CAWG_TEST_ROOT = '7rlg-N3cR-g-dUolOw4HF8qG7dqzNtER4J6g-fZrl_Y'
 
 export class AppContainer implements Container {
   private _container: DependencyContainer
@@ -113,6 +116,17 @@ export class AppContainer implements Container {
     //   return response.data
       
     // })
+
+    // CAWG certificate enrollment: in development, trust did-com-o-tron's CAWG test root, so the sample app can get
+    // certificates from ca-example-cawg run with that root (CA_CERT/CA_KEY = did-com-o-tron/pki/cawg-root.*).
+    // A real wallet lists the roots of the certificate authorities it trusts (config cawgAcceptedRoots).
+    if (__DEV__) {
+      const config = this.resolve(TOKENS.CONFIG)
+      this._container.registerInstance(TOKENS.CONFIG, {
+        ...config,
+        cawgAcceptedRoots: [...(config.cawgAcceptedRoots ?? []), CAWG_TEST_ROOT],
+      })
+    }
 
     return this
   }

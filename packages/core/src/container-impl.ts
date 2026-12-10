@@ -97,6 +97,10 @@ export const defaultConfig: Config = {
   enableFullScreenErrorModal: false,
   enableHardwareBackedHolderBinding: true,
   enableAttestation: false,
+  cawgAcceptedRoots: (RNConfig.CAWG_ACCEPTED_ROOTS ?? '')
+    .split(',')
+    .map((root: string) => root.trim())
+    .filter(Boolean),
 }
 
 export const defaultHistoryEventsLogger: HistoryEventsLoggerConfig = {

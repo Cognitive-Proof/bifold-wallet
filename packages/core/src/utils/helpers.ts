@@ -55,6 +55,7 @@ import { getEffectiveCredentialName } from './credential'
 import { connectFromInvitation } from './invitations'
 import { isOpenIdCredentialOffer, isOpenIdPresentationRequest } from './parsers'
 import { isMediatorInvitation } from './mediatorhelpers'
+import { isCertEnrollInvitationUrl } from '../modules/cawg-cert-enroll/protocol'
 import { TFunction } from 'i18next'
 
 export { parsedCredDefNameFromCredential } from './cred-def'
@@ -1126,6 +1127,16 @@ export const connectFromScanOrDeepLink = async (
 
       return
     }
+    // CAWG certificate enrollment: its own screen, which accepts the invitation and runs the exchange
+    if (isCertEnrollInvitationUrl(uri)) {
+      navigation.navigate(Stacks.ConnectionStack as any, {
+        screen: Screens.CawgCertEnroll,
+        params: { invitationUrl: uri.trim() },
+      })
+
+      return
+    }
+
     if (await isMediatorInvitation(agent, uri)) {
       navigation.navigate(Stacks.SettingStack as any, {
         screen: Screens.ConfigureMediator,

@@ -64,6 +64,12 @@ export interface Config {
    * their choice wins. Either way it applies when the agent is next created, at the next app start.
    */
   enableDidCommV2?: boolean
+  /**
+   * CAWG certificate enrollment (over DIDComm v2): the certificate authority roots this wallet accepts a
+   * certificate from, each as base64url(SHA-256(DER)) of the root certificate. A certificate from any other root
+   * is refused. Default: CAWG_ACCEPTED_ROOTS from the environment (comma-separated), or none.
+   */
+  cawgAcceptedRoots?: string[]
   customAutoLockTimes?: {
     default: AutoLockTimer
     values: [AutoLockTimer, ...AutoLockTimer[]]

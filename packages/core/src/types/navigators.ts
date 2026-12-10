@@ -27,6 +27,7 @@ export enum Screens {
   OpenIDProofPresentation = 'Open ID Proof Presentation',
   OpenIDProofCredentialSelect = 'Open ID Proof Credential Select',
   OpenIDConnection = 'Open ID Connection',
+  CawgCertEnroll = 'CAWG Certificate Enrollment',
   ProofRequest = 'Proof Request',
   ProofRequestDetails = 'Proof Request Details',
   ProofRequestUsageHistory = 'Proof Request Usage History',
@@ -204,6 +205,7 @@ export type DeliveryStackParams = {
     openIDUri?: string
     openIDPresentationUri?: string
   }
+  [Screens.CawgCertEnroll]: { invitationUrl: string }
   [Screens.MobileVerifierLoading]: { proofId: string; connectionId: string }
   [Screens.ProofDetails]: { recordId: string }
   [Screens.CredentialOffer]: { credentialId: string }

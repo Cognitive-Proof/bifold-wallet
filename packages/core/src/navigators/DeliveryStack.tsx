@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import HeaderRightHome from '../components/buttons/HeaderHome'
 import IconButton, { ButtonLocation } from '../components/buttons/IconButton'
 import { useTheme } from '../contexts/theme'
+import CawgCertEnroll from '../screens/CawgCertEnroll'
 import Connection from '../screens/Connection'
 import { DeliveryStackParams, Screens } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
@@ -38,6 +39,14 @@ const DeliveryStack: React.FC = () => {
     >
       <Stack.Screen name={Screens.OpenIDConnection} component={OpenIDConnection} options={{ ...defaultStackOptions, headerShown: false }} />
       <Stack.Screen name={Screens.Connection} component={Connection} options={{ ...defaultStackOptions }} />
+      <Stack.Screen
+        name={Screens.CawgCertEnroll}
+        component={CawgCertEnroll}
+        options={{
+          title: t('CawgCertEnroll.Title'),
+          ...ScreenOptionsDictionary[Screens.CawgCertEnroll],
+        }}
+      />
       <Stack.Screen
         name={Screens.OpenIDCredentialOffer}
         component={OpenIDCredentialOffer}
