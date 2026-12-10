@@ -683,7 +683,7 @@
     "WaitingForAck": "Waiting for the requester to confirm…",
     "KeepOpen": "Keep this screen open until the requester confirms.",
     "SignedTitle": "Signed",
-    "SignedDescription": "The requester confirmed your signature. {{manifest}}",
+    "SignedDescription": "This wallet checked the identity assertion in the new Content Credentials: it carries your signature over what you approved, and nothing else. {{manifest}}",
     "GrantedTitle": "Delegation granted",
     "GrantedDescription": "The agent may sign for you for {{production}} until {{date}}. You can see what it signs, and revoke the grant, under Settings.",
     "DeclinedTitle": "Declined",
@@ -693,8 +693,8 @@
     "GenericError": "Something went wrong during the sign-off.",
     "StartAgain": "To try again, get a new link or QR code from the requester.",
     "NeedsDidCommV2": "CAWG Sign-off needs DIDComm v2. Turn it on in Developer options, restart the app, then try again.",
-    "GrantsTitle": "Signing delegations",
-    "GrantsIntro": "Agents you let sign for you, and what they signed.",
+    "GrantsTitle": "Sign-offs and delegations",
+    "GrantsIntro": "What you signed, agents you let sign for you, and what they signed.",
     "NoGrants": "You haven't granted any delegations.",
     "Active": "Active",
     "Expired": "Expired",
@@ -703,7 +703,12 @@
     "Notices_one": "{{count}} asset signed",
     "Notices_other": "{{count}} assets signed",
     "Revoke": "Revoke",
-    "RevokeFailed": "Couldn't revoke the delegation"
+    "RevokeFailed": "Couldn't revoke the delegation",
+    "SignedSection": "What you signed",
+    "NoSigned": "You haven't signed anything yet.",
+    "GrantsSection": "Delegations",
+    "SignedCovers": "{{label}} covers {{covers}}",
+    "Confirmed": "Checked by this wallet"
   },
   "Connection": {
     "JustAMoment": "Just a moment while we make a secure connection...",

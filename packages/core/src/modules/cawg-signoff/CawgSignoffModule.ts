@@ -87,6 +87,8 @@ export interface SignoffAckMessage {
   grant_id?: string
   manifest_label?: string
   asset_sha256?: string
+  /** `signed`: the label of the identity assertion in the `identity` attachment. */
+  identity_label?: string
 }
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class SignoffAckMessage extends SignoffInboundMessage {

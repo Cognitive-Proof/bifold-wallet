@@ -34,6 +34,8 @@ export const SignoffProblem = {
   delegationRevoked: 'e.p.msg.cawg-signoff.delegation-revoked',
   outOfScope: 'e.p.msg.cawg-signoff.out-of-scope',
   payloadMismatch: 'e.p.msg.cawg-signoff.payload-mismatch',
+  /** The identity assertion returned in `ack` is not what the wallet signed. */
+  assertionMismatch: 'e.p.msg.cawg-signoff.assertion-mismatch',
   unsupportedMode: 'e.p.msg.cawg-signoff.unsupported-mode',
   tooLarge: 'e.p.msg.cawg-signoff.too-large',
   timeout: 'e.p.msg.cawg-signoff.timeout',

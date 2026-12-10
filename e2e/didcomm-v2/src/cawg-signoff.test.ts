@@ -25,6 +25,7 @@ import {
   CawgSignoff,
   findGrant,
   findGrants,
+  findSignedAssets,
   revokeGrant,
   SIGNOFF_GRANT_CHANGED_EVENT,
   SignoffError,
@@ -201,6 +202,15 @@ describe(
         const view = await dct(`/api/sessions/${session}`)
         assert.equal(view.inspection?.validation_state, 'Trusted', JSON.stringify(view.inspection))
         assert.equal(view.inspection?.identities?.[0]?.emails?.[0], principalEmail)
+
+        // The wallet confirmed the identity assertion did-com-o-tron returned in ack, and kept a record of it.
+        if (outcome.status !== 'signed') return
+        assert.equal(outcome.signed.identityLabel, 'cawg.identity')
+        assert.equal(outcome.signed.manifestLabel, view.inspection?.active_manifest)
+        assert.deepEqual(outcome.signed.roles, request.role)
+        assert.ok(outcome.signed.referenced.includes('c2pa.hash.data'), 'the hard binding is covered')
+        const kept = await findSignedAssets(principal.context)
+        assert.equal(kept.find((s) => s.requestId === request.id)?.email, principalEmail)
       })
 
       test('with consent: the wallet checks the agreement and cosigns the consent', async () => {
@@ -353,6 +363,8 @@ describe(
           const outcome = await exchange.approve()
           assert.equal(outcome.status, 'signed', `round ${round}`)
           assert.equal(outcome.status === 'signed' && outcome.grantId, grantId)
+          assert.equal(outcome.status === 'signed' && outcome.signed.principal, `mailto:${principalEmail}`)
+          assert.ok(outcome.status === 'signed' && outcome.signed.referenced.includes('cawg.delegation'))
           const view = await dct(`/api/sessions/${session}`)
           assert.equal(view.inspection?.validation_state, 'Trusted')
           assert.equal(view.delegation?.valid, true, JSON.stringify(view.delegation))

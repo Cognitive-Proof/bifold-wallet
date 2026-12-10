@@ -689,7 +689,7 @@
     "WaitingForAck": "En attente de la confirmation du demandeur…",
     "KeepOpen": "Gardez cet écran ouvert jusqu'à la confirmation du demandeur.",
     "SignedTitle": "Signé",
-    "SignedDescription": "Le demandeur a confirmé votre signature. {{manifest}}",
+    "SignedDescription": "Ce portefeuille a vérifié l'assertion d'identité dans les nouveaux Content Credentials : elle porte votre signature sur ce que vous avez approuvé, et rien d'autre. {{manifest}}",
     "GrantedTitle": "Délégation accordée",
     "GrantedDescription": "L'agent peut signer pour vous pour {{production}} jusqu'au {{date}}. Vous pouvez voir ce qu'il signe, et révoquer la délégation, dans les paramètres.",
     "DeclinedTitle": "Refusé",
@@ -699,8 +699,8 @@
     "GenericError": "Un problème est survenu pendant l'approbation.",
     "StartAgain": "Pour réessayer, obtenez un nouveau lien ou code QR du demandeur.",
     "NeedsDidCommV2": "CAWG Sign-off nécessite DIDComm v2. Activez-le dans les options pour développeurs, redémarrez l'application, puis réessayez.",
-    "GrantsTitle": "Délégations de signature",
-    "GrantsIntro": "Les agents que vous autorisez à signer pour vous, et ce qu'ils ont signé.",
+    "GrantsTitle": "Signatures et délégations",
+    "GrantsIntro": "Ce que vous avez signé, les agents autorisés à signer pour vous, et ce qu'ils ont signé.",
     "NoGrants": "Vous n'avez accordé aucune délégation.",
     "Active": "Active",
     "Expired": "Expirée",
@@ -709,7 +709,12 @@
     "Notices_one": "{{count}} contenu signé",
     "Notices_other": "{{count}} contenus signés",
     "Revoke": "Révoquer",
-    "RevokeFailed": "Impossible de révoquer la délégation"
+    "RevokeFailed": "Impossible de révoquer la délégation",
+    "SignedSection": "Ce que vous avez signé",
+    "NoSigned": "Vous n'avez encore rien signé.",
+    "GrantsSection": "Délégations",
+    "SignedCovers": "{{label}} couvre {{covers}}",
+    "Confirmed": "Vérifié par ce portefeuille"
   },
   "Connection": {
     "JustAMoment": "Veuillez patienter pendant que nous établissons une connexion sécurisée...",

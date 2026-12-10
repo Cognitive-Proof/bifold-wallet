@@ -18,6 +18,7 @@ import {
   type CawgSignoffModule as SignoffModuleType,
   CawgSignoffModule,
   type SignoffReceived,
+  type SignoffAckMessage,
   type SignoffRequestMessage,
   type SignoffSignRequestMessage,
 } from './CawgSignoffModule'
@@ -32,7 +33,8 @@ import {
   type SignoffRequest,
   SignoffProblem,
 } from './protocol'
-import { checkSigStructure, decodeSigStructure } from './sigStructure'
+import { checkSigStructure, confirmIdentityAssertion, decodeSigStructure, type SignerPayloadInfo } from './sigStructure'
+import { saveSignedAsset, type SignedAsset } from './signed'
 
 /** How long the wallet waits for the `request` after accepting the invitation. */
 export const SIGNOFF_REQUEST_MS = 60_000
@@ -44,7 +46,7 @@ export const SIGNOFF_ACK_MS = 2 * 60_000
 export type SignoffStep = 'consent-sent' | 'signing' | 'signature-sent' | 'grant-sent'
 
 export type SignoffOutcome =
-  | { status: 'signed'; manifestLabel?: string; assetSha256?: string; grantId?: string }
+  | { status: 'signed'; manifestLabel?: string; assetSha256?: string; grantId?: string; signed: SignedAsset }
   | { status: 'granted'; grant: SignoffGrant }
   | { status: 'declined' }
 
@@ -115,6 +117,8 @@ export function chooseCertificate(request: SignoffRequest, certificates: CawgCer
 export class CawgSignoff {
   private finished = false
   private answered = false
+  /** What this wallet signed, to confirm the identity assertion returned in `ack`. */
+  private signedPayload?: { info: SignerPayloadInfo; signature: Uint8Array }
 
   private constructor(
     private readonly agentContext: AgentContext,
@@ -303,12 +307,7 @@ export class CawgSignoff {
         onStep?.('signature-sent')
         wait = SIGNOFF_ACK_MS
       } else if (received.kind === 'ack' && received.message.threadId === this.request.id) {
-        return {
-          status: 'signed',
-          manifestLabel: received.message.manifest_label,
-          assetSha256: received.message.asset_sha256,
-          grantId: received.message.grant_id,
-        }
+        return this.confirm(received.message)
       } else if (received.kind === 'problem') {
         throw new SignoffError(`The requester reported a problem: ${received.comment}`, received.code)
       }
@@ -326,10 +325,13 @@ export class CawgSignoff {
     }
     if (message.alg !== 'Ed25519') return this.refuse(SignoffProblem.payloadMismatch, `unsupported alg ${message.alg}`)
     let toBeSigned: Uint8Array
+    let info: SignerPayloadInfo
     try {
       toBeSigned = TypedArrayEncoder.fromBase64Url(message.to_be_signed)
-      checkSigStructure(decodeSigStructure(toBeSigned), {
+      info = decodeSigStructure(toBeSigned)
+      checkSigStructure(info, {
         announced: this.request.assertions.map((a) => a.label),
+        roles: this.request.role,
         chain: this.chain,
         cosignedConsent: Boolean(this.request.consent),
         delegated: this.mode === 'delegated',
@@ -338,11 +340,56 @@ export class CawgSignoff {
       return this.refuse(SignoffProblem.payloadMismatch, (error as Error).message)
     }
     const signature = await this.signer.sign(toBeSigned)
+    this.signedPayload = { info, signature }
     await this.module.send(this.agentContext, this.connection, {
       type: SIGNOFF_TYPES.signature,
       thid: this.request.id,
       body: { signature: TypedArrayEncoder.toBase64Url(signature) },
     })
+  }
+
+  /** Confirms the identity assertion returned in a `signed` `ack` against what this wallet signed, and keeps a record
+   *  of the sign-off. Refuses (`assertion-mismatch`) if the assertion is missing or not what was signed. */
+  private async confirm(ack: SignoffAckMessage): Promise<SignoffOutcome> {
+    try {
+      if (!this.signedPayload) throw new Error('the ack came before this wallet signed')
+      const attached = ack.attachment('identity')?.data.base64
+      if (!attached) throw new Error('the ack does not carry the identity assertion')
+      confirmIdentityAssertion(
+        TypedArrayEncoder.fromBase64(attached),
+        this.signedPayload.info,
+        this.signedPayload.signature
+      )
+    } catch (error) {
+      return this.refuse(SignoffProblem.assertionMismatch, (error as Error).message)
+    }
+    const principal = (this.request.delegation?.credentialSubject as Json | undefined)?.principal
+    const signed: SignedAsset = {
+      requestId: this.request.id,
+      mode: this.mode === 'delegated' ? 'delegated' : 'direct',
+      requesterDid: this.request.requesterDid,
+      purpose: this.request.purpose,
+      title: this.request.asset?.title,
+      format: this.request.asset?.format,
+      manifestLabel: ack.manifest_label,
+      assetSha256: ack.asset_sha256,
+      identityLabel: ack.identity_label ?? 'cawg.identity',
+      roles: this.signedPayload.info.roles,
+      referenced: this.signedPayload.info.referenced,
+      email: this.certificate.email,
+      didKey: this.certificate.didKey,
+      principal: typeof principal === 'string' ? principal : undefined,
+      grantId: ack.grant_id,
+      signedAt: new Date().toISOString(),
+    }
+    await saveSignedAsset(this.agentContext, signed)
+    return {
+      status: 'signed',
+      manifestLabel: ack.manifest_label,
+      assetSha256: ack.asset_sha256,
+      grantId: ack.grant_id,
+      signed,
+    }
   }
 
   private async grant(onStep?: (step: SignoffStep) => void): Promise<SignoffOutcome> {
