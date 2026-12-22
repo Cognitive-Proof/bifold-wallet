@@ -20,6 +20,7 @@ import { useStore } from '../contexts/store'
 import { useTheme } from '../contexts/theme'
 import { useCredentialsByConnectionId } from './credentials'
 import { useProofsByConnectionId } from './proofs'
+import { isUtopiaExchange } from '../modules/utopia-credentials/protocol'
 import { Role } from '../types/chat'
 import { RootStackParams, ContactStackParams, Screens, Stacks } from '../types/navigators'
 import {
@@ -41,6 +42,10 @@ import { ThemedText } from '../components/texts/ThemedText'
  * @returns {CallbackType} The callback type for the given record.
  */
 const callbackTypeForMessage = (record: DidCommCredentialExchangeRecord | DidCommProofExchangeRecord) => {
+  // Of a Utopia exchange, only a credential received has something to open
+  if (isUtopiaExchange(record) && record.state !== DidCommCredentialState.Done) return
+  if (isUtopiaExchange(record) && record instanceof DidCommProofExchangeRecord) return
+
   if (
     record instanceof DidCommCredentialExchangeRecord &&
     (record.state === DidCommCredentialState.Done || record.state === DidCommCredentialState.OfferReceived)

@@ -1,12 +1,17 @@
 // packages/core/src/components/misc/CredentialCard.tsx
 import React, { useEffect, useState } from 'react'
 import type { AccessibilityRole, AccessibilityState, ViewStyle } from 'react-native'
+import { TouchableOpacity } from 'react-native'
 import { DidCommCredentialExchangeRecord } from '@credo-ts/didcomm'
 import { BrandingOverlay } from '@bifold/oca'
 import { Attribute, BrandingOverlayType, CredentialOverlay, Predicate } from '@bifold/oca/build/legacy'
 
 import { TOKENS, useServices } from '../../container-api'
 import { useTheme } from '../../contexts/theme'
+import UtopiaCard from '../../modules/utopia-credentials/components/UtopiaCard'
+import { useUtopiaCredential } from '../../modules/utopia-credentials/components/useUtopiaCredential'
+import { isUtopiaExchange } from '../../modules/utopia-credentials/protocol'
+import { ThemedText } from '../texts/ThemedText'
 import type { GenericFn } from '../../types/fn'
 import type { CredentialErrors, GenericCredentialExchangeRecord } from '../../types/credentials'
 
@@ -36,7 +41,7 @@ export interface CredentialCardProps {
   accessibilityState?: AccessibilityState
 }
 
-const CredentialCardGen: React.FC<CredentialCardProps> = ({
+const GenericCredentialCard: React.FC<CredentialCardProps> = ({
   credential,
   credDefId,
   schemaId,
@@ -139,5 +144,29 @@ const CredentialCardGen: React.FC<CredentialCardProps> = ({
     />
   )
 }
+
+const UtopiaCredentialCard: React.FC<{ exchange: DidCommCredentialExchangeRecord; onPress?: GenericFn }> = ({
+  exchange,
+  onPress,
+}) => {
+  const { t } = useTranslation()
+  const stored = useUtopiaCredential(exchange)
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={!onPress}>
+      {stored ? (
+        <UtopiaCard credential={stored.credential} />
+      ) : (
+        <ThemedText>{stored === null ? t('UtopiaCredentials.Unreadable') : ' '}</ThemedText>
+      )}
+    </TouchableOpacity>
+  )
+}
+
+const CredentialCardGen: React.FC<CredentialCardProps> = (props) =>
+  isUtopiaExchange(props.credential) ? (
+    <UtopiaCredentialCard exchange={props.credential as DidCommCredentialExchangeRecord} onPress={props.onPress} />
+  ) : (
+    <GenericCredentialCard {...props} />
+  )
 
 export default CredentialCardGen

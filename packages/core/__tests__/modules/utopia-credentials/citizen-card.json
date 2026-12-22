@@ -1,0 +1,109 @@
+{
+  "comment": "A Citizen Card signed by utopia-didcomm-kit with a throwaway issuer key, for a holder key whose seed is 32 bytes of 7. The person does not exist.",
+  "contextUrl": "https://citizens.utopia-world.dev/contexts/CitizenCard/v1.jsonld",
+  "context": {
+    "@context": {
+      "@protected": true,
+      "CitizenCardCredential": "https://citizens.utopia-world.dev/vocab/CitizenCardCredential",
+      "citizen_number": "https://citizens.utopia-world.dev/vocab/citizen_number",
+      "given_name": "https://citizens.utopia-world.dev/vocab/given_name",
+      "family_name": "https://citizens.utopia-world.dev/vocab/family_name",
+      "birth_date": "https://citizens.utopia-world.dev/vocab/birth_date",
+      "portrait": "https://citizens.utopia-world.dev/vocab/portrait"
+    }
+  },
+  "issuerDidDocument": {
+    "@context": [
+      "https://www.w3.org/ns/did/v1",
+      "https://w3id.org/security/multikey/v1",
+      "https://w3id.org/security/jwk/v1"
+    ],
+    "id": "did:web:citizens.utopia-world.dev",
+    "verificationMethod": [
+      {
+        "id": "did:web:citizens.utopia-world.dev#key-1",
+        "type": "Multikey",
+        "controller": "did:web:citizens.utopia-world.dev",
+        "publicKeyMultibase": "zDnaeekA6Q1j7iq1zkiAVW1Rf8BvWVPuoR4SYKSGszD4mjymc"
+      },
+      {
+        "id": "did:web:citizens.utopia-world.dev#key-1-x509",
+        "type": "JsonWebKey",
+        "controller": "did:web:citizens.utopia-world.dev",
+        "publicKeyJwk": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "1KyQLP51tgzgGGfWqOzdgj09SrxzEN9E5WVZFaq10as",
+          "y": "m0-SCZr2lCtDy7J14O3wTewmLoef_DrTqpmDxoli4og"
+        }
+      }
+    ],
+    "assertionMethod": [
+      "did:web:citizens.utopia-world.dev#key-1",
+      "did:web:citizens.utopia-world.dev#key-1-x509"
+    ]
+  },
+  "offered": {
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://citizens.utopia-world.dev/contexts/CitizenCard/v1.jsonld"
+    ],
+    "type": [
+      "VerifiableCredential",
+      "CitizenCardCredential"
+    ],
+    "issuer": "did:web:citizens.utopia-world.dev",
+    "validFrom": "2026-12-22T00:00:00Z",
+    "validUntil": "2031-12-21T23:59:59Z",
+    "credentialStatus": {
+      "id": "https://citizens.utopia-world.dev/status/1#7",
+      "type": "BitstringStatusListEntry",
+      "statusPurpose": "revocation",
+      "statusListIndex": "7",
+      "statusListCredential": "https://citizens.utopia-world.dev/status/1"
+    },
+    "credentialSubject": {
+      "citizen_number": "UT-12345678",
+      "given_name": "Ada",
+      "family_name": "Starling",
+      "birth_date": "1990-01-01",
+      "portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    }
+  },
+  "credential": {
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://citizens.utopia-world.dev/contexts/CitizenCard/v1.jsonld"
+    ],
+    "type": [
+      "VerifiableCredential",
+      "CitizenCardCredential"
+    ],
+    "issuer": "did:web:citizens.utopia-world.dev",
+    "validFrom": "2026-12-22T00:00:00Z",
+    "validUntil": "2031-12-21T23:59:59Z",
+    "credentialStatus": {
+      "id": "https://citizens.utopia-world.dev/status/1#7",
+      "type": "BitstringStatusListEntry",
+      "statusPurpose": "revocation",
+      "statusListIndex": "7",
+      "statusListCredential": "https://citizens.utopia-world.dev/status/1"
+    },
+    "credentialSubject": {
+      "id": "did:key:z6MkvDqGT54cXesYGvABpF1UapVNwjCqRcafi4Px6Thv5T3Z",
+      "citizen_number": "UT-12345678",
+      "given_name": "Ada",
+      "family_name": "Starling",
+      "birth_date": "1990-01-01",
+      "portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    },
+    "proof": {
+      "type": "DataIntegrityProof",
+      "created": "2026-12-22T20:49:15Z",
+      "verificationMethod": "did:web:citizens.utopia-world.dev#key-1",
+      "cryptosuite": "ecdsa-sd-2023",
+      "proofPurpose": "assertionMethod",
+      "proofValue": "u2V0AhVhAtmN4NoHO5gvB_VzuOnEq0Io3gwJ8RC5Uq6iFUc9j4dimIVfynIQuGsnUtJz8yr-ej-v4qIbrxwvKrDoQPwQH81gjgCQCFUrI0oRUOQFikqQTB2qhJ-n5bPtmfE6KM6bEu9YhBNlYICTYZgPKbewMtIH5nS7Oc6op9n6Y9H6HOU6uSJPdv8aPhVhAaHxvGMjpovD6woJCJ0Ep19oRCDgS3bCIBMC-yRbOkYxUYbbCcN10epM62_aZq9HWIIQFq9z5LDXmzyc7r9NW21hAaHCTuSXWHLqdim1P-0YoweCuhc5YvHUf_2u9MeM1C0w3MaPS7RDLcGBlu_h4vMp1WHTSxHXcSuiUkE8eGYAIXFhAZ9C_WZSYzM0v1H9anajRJC1CAjeXxMmuHq1OTJmyagxw7Alvbz4NAr4mnHvPUAD0YZK9r6CxEQP47vm3sWE6XlhAoLicZSOfQWgPkVo_efCHbjbTdk5JK5Ji2Y7WYvxuDgX2BdXn4en1ExkAT4vDmGewoWrmK6pYfDxvx_YvqcQqdFhACil2itqe1o58W_Vz1QqjEIwF6OTfRfi97c0FShSVNyD67iBMr1nQqvNASFO8gdSK_9B9KSJ7iP8Q2KRhHjPV8IVnL2lzc3VlcmovdmFsaWRGcm9tay92YWxpZFVudGlscS9jcmVkZW50aWFsU3RhdHVzdS9jcmVkZW50aWFsU3ViamVjdC9pZA"
+    }
+  }
+}

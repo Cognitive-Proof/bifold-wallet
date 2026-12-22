@@ -31,6 +31,8 @@ const shims = {
   '@credo-ts/react-native': 'credo-react-native.ts',
   '@bifold/react-hooks': 'react-hooks.ts',
   'react-native-config': 'react-native-config.ts',
+  // Node has crypto.getRandomValues
+  'react-native-get-random-values': 'empty.ts',
 }
 
 const isBare = (specifier) => !/^(\.|\/|[a-z]+:)/.test(specifier)

@@ -28,6 +28,7 @@ import { OpenId4VPRequestRecord } from '../modules/openid/types'
 import { useExpiredNotifications } from '../modules/openid/hooks/useExpiredNotifications'
 import { useReplacementNotifications } from '../modules/openid/hooks/useReplacementNotifications'
 import { OpenIDCredentialRecord } from '../modules/openid/credentialRecord'
+import { isUtopiaExchange } from '../modules/utopia-credentials/protocol'
 
 export type NotificationsInputProps = {
   openIDUri?: string
@@ -107,8 +108,9 @@ export const useNotifications = ({
 
     const notif = [
       ...messagesToShow,
-      ...offers,
-      ...proofsRequested,
+      // A Utopia service's offer or request is answered on its own screen, while it is open
+      ...offers.filter((offer) => !isUtopiaExchange(offer)),
+      ...proofsRequested.filter((request) => !isUtopiaExchange(request)),
       ...validProofsDone,
       ...revoked,
       ...openIDCreds,

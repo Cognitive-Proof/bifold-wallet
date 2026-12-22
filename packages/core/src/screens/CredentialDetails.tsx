@@ -1,9 +1,9 @@
 import type { StackScreenProps } from '@react-navigation/stack'
-import { useAgent } from '@bifold/react-hooks'
+import { useAgent, useCredentialById } from '@bifold/react-hooks'
 import { DidCommCredentialExchangeRecord } from '@credo-ts/didcomm'
 import { BrandingOverlay } from '@bifold/oca'
 import { Attribute, BrandingOverlayType, CredentialOverlay } from '@bifold/oca/build/legacy'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DeviceEventEmitter, StyleSheet, TouchableOpacity, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -39,6 +39,8 @@ import CredentialDetailSecondaryHeader from '../components/views/CredentialDetai
 import { ThemedText } from '../components/texts/ThemedText'
 import CardWatermark from '../components/misc/CardWatermark'
 import CredentialCardGen from '../components/misc/CredentialCardGen'
+import { isUtopiaExchange } from '../modules/utopia-credentials/protocol'
+import UtopiaCredentialDetails from './UtopiaCredentialDetails'
 
 type CredentialDetailsProps = StackScreenProps<
   RootStackParams & ContactStackParams & NotificationStackParams,
@@ -48,7 +50,7 @@ type CredentialDetailsProps = StackScreenProps<
 const paddingHorizontal = 24
 const paddingVertical = 16
 
-const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route }) => {
+const GenericCredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route }) => {
   if (!route?.params) {
     throw new Error('CredentialDetails route params were not set properly')
   }
@@ -507,6 +509,18 @@ const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route
         onCancel={callCancelRemove}
       />
     </SafeAreaView>
+  )
+}
+
+const CredentialDetails: React.FC<CredentialDetailsProps> = (props) => {
+  const found = useCredentialById(props.route?.params?.credentialId)
+  // Kept once seen: the record goes away when the credential is removed, while this screen is still open
+  const utopiaExchange = useRef<DidCommCredentialExchangeRecord | undefined>(undefined)
+  if (isUtopiaExchange(found)) utopiaExchange.current = found
+  return utopiaExchange.current ? (
+    <UtopiaCredentialDetails exchange={utopiaExchange.current} />
+  ) : (
+    <GenericCredentialDetails {...props} />
   )
 }
 

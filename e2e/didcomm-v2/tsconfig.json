@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["src", "shims"]
+  "include": ["src", "shims", "../../packages/core/src/modules/utopia-credentials/libraries.d.ts"]
 }

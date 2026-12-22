@@ -8,6 +8,7 @@ import { useTheme } from '../contexts/theme'
 import CawgCertEnroll from '../screens/CawgCertEnroll'
 import CawgSignoff from '../screens/CawgSignoff'
 import Connection from '../screens/Connection'
+import UtopiaExchange from '../screens/UtopiaExchange'
 import { DeliveryStackParams, Screens } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 
@@ -58,6 +59,14 @@ const DeliveryStack: React.FC = () => {
         options={{
           title: t('CawgSignoff.Title'),
           ...ScreenOptionsDictionary[Screens.CawgSignoff],
+        }}
+      />
+      <Stack.Screen
+        name={Screens.UtopiaExchange}
+        component={UtopiaExchange}
+        options={{
+          title: t('UtopiaCredentials.Title'),
+          ...ScreenOptionsDictionary[Screens.UtopiaExchange],
         }}
       />
       <Stack.Screen

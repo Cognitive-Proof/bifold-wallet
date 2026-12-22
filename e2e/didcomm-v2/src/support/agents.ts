@@ -195,6 +195,7 @@ export async function startWallet(options: {
   walletSecret: WalletSecret
   mediatorInvitationUrl: string
   enableDidCommV2: boolean
+  utopiaHosts?: Record<string, string>
   registry: SharedIndyRegistry
 }) {
   const modules = getAgentModules({
@@ -202,6 +203,7 @@ export async function startWallet(options: {
     indyNetworks: [],
     mediatorInvitationUrl: options.mediatorInvitationUrl,
     enableDidCommV2: options.enableDidCommV2,
+    utopiaHosts: options.utopiaHosts,
   })
   const agent = new Agent({
     config: { logger: logger(), autoUpdateStorageOnStartup: true },

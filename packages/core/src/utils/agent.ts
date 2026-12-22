@@ -43,6 +43,7 @@ import { indyVdr } from '@hyperledger/indy-vdr-react-native'
 import Config from 'react-native-config'
 import { CertEnrollModule } from '../modules/cawg-cert-enroll/CertEnrollModule'
 import { CawgSignoffModule } from '../modules/cawg-signoff/CawgSignoffModule'
+import { UtopiaCredentialsModule } from '../modules/utopia-credentials/UtopiaCredentialsModule'
 import { WalletSecret } from '../types/security'
 
 interface GetAgentModulesOptions {
@@ -50,6 +51,7 @@ interface GetAgentModulesOptions {
   indyNetworks: IndyVdrPoolConfig[]
   mediatorInvitationUrl?: string
   enableDidCommV2?: boolean
+  utopiaHosts?: Record<string, string>
   txnCache?: { capacity: number; expiryOffsetMs: number; path?: string }
 }
 
@@ -64,6 +66,7 @@ const mdocTrustedCertificate = Config.MDOC_TRUSTED_CERTIFICATE_BASE64
  * @param indyNetworks
  * @param mediatorInvitationUrl determine which mediator to use
  * @param enableDidCommV2 speak DIDComm v2 next to DIDComm v1
+ * @param utopiaHosts published Utopia hosts served elsewhere, for tests
  * @param txnCache optional local cache config for indyvdr
  * @returns modules to be used in agent setup
  */
@@ -72,9 +75,13 @@ export function getAgentModules({
   indyNetworks,
   mediatorInvitationUrl,
   enableDidCommV2 = false,
+  utopiaHosts,
   txnCache,
 }: GetAgentModulesOptions) {
   const didcommVersions: DidCommVersion[] = enableDidCommV2 ? ['v1', 'v2'] : ['v1']
+
+  // Selective-disclosure credentials from Utopia services come over DIDComm v2 only
+  const utopia = enableDidCommV2 ? new UtopiaCredentialsModule({ hosts: utopiaHosts }) : undefined
 
   if (txnCache) {
     // TODO: Not a function?
@@ -117,6 +124,7 @@ export function getAgentModules({
               new DidCommDataIntegrityCredentialFormatService({
                 linkSecretBinding: new AnonCredsLinkSecretBindingProvider(),
               }),
+              ...(utopia ? [utopia.credentialFormat] : []),
             ],
           }),
         ],
@@ -128,6 +136,7 @@ export function getAgentModules({
             proofFormats: [
               new AnonCredsDidCommProofFormatService(),
               new DidCommDifPresentationExchangeProofFormatService(),
+              ...(utopia ? [utopia.proofFormat] : []),
             ],
           }),
         ],
@@ -141,6 +150,7 @@ export function getAgentModules({
     }),
     // CAWG Certificate Enrollment 1.0 runs over DIDComm v2
     ...(enableDidCommV2 ? { cawgCertEnroll: new CertEnrollModule(), cawgSignoff: new CawgSignoffModule() } : {}),
+    ...(utopia ? { utopiaCredentials: utopia } : {}),
     dcql: new DcqlModule(),
     openid4vc: new OpenId4VcModule(),
     ...(mdocTrustedCertificate
