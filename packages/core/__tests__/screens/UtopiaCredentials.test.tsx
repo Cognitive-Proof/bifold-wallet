@@ -11,6 +11,7 @@ import {
   UTOPIA_METADATA_KEY,
   walletOf,
 } from '../../src/modules/utopia-credentials'
+import CredentialCardGen from '../../src/components/misc/CredentialCardGen'
 import CredentialDetails from '../../src/screens/CredentialDetails'
 import UtopiaExchange from '../../src/screens/UtopiaExchange'
 import { Screens } from '../../src/types/navigators'
@@ -113,6 +114,14 @@ describe('UtopiaExchange screen', () => {
     getByText('UtopiaCredentials.Declined')
   })
 
+  test('a request that would use a revoked credential says so', async () => {
+    const view = request('c1')
+    const disclosures = view.disclosures.map((d) => ({ ...d, revoked: true }))
+    jest.spyOn(Exchange, 'start').mockResolvedValue(exchangeOf({ ...view, disclosures }))
+    const { getByTestId } = await open()
+    getByTestId(testIdWithKey('UtopiaDisclosureRevoked'))
+  })
+
   test('a request for a credential the wallet lacks cannot be accepted', async () => {
     jest.spyOn(Exchange, 'start').mockResolvedValue(exchangeOf(request(), { canAccept: false }))
     const { getByTestId, queryByTestId } = await open()
@@ -180,10 +189,66 @@ describe('credential details of a Utopia credential', () => {
   exchange.credentials.push({ credentialRecordType: 'UtopiaCredential', credentialRecordId: 'c1' })
   exchange.metadata.set(UTOPIA_METADATA_KEY, { kind: 'credential' })
 
+  const stored = { id: 'c1', credential: card.credential }
+  const walletWith = (checkRevocation: () => Promise<object | undefined>) => ({
+    credential: async () => stored,
+    checkRevocation: jest.fn(checkRevocation),
+  })
+  const details = () => {
+    (useCredentialById as jest.Mock).mockReturnValue(exchange)
+    const props = { navigation, route: { params: { credentialId: exchange.id } } } as never
+    return render(
+      <BasicAppContext>
+        <CredentialDetails {...(props as object as React.ComponentProps<typeof CredentialDetails>)} />
+      </BasicAppContext>
+    )
+  }
+  const revoked = testIdWithKey('UtopiaCardRevoked')
+  const unknown = testIdWithKey('UtopiaRevocationUnknown')
+
+  test('a revoked credential is marked, in its details and in the list', async () => {
+    agentWith({})
+    const wallet = walletWith(async () => ({ ...stored, revokedAt: '2026-12-22T00:00:00Z' }))
+    ;(walletOf as jest.Mock).mockReturnValue(wallet)
+    const screen = details()
+    await flush()
+    expect(wallet.checkRevocation).toHaveBeenCalledWith('c1')
+    screen.getByTestId(revoked)
+    screen.getByText('CredentialDetails.CredentialRevokedMessageTitle')
+    screen.unmount()
+
+    const list = render(
+      <BasicAppContext>
+        <CredentialCardGen credential={exchange} />
+      </BasicAppContext>
+    )
+    await flush()
+    list.getByTestId(revoked)
+  })
+
+  test('a credential that is not revoked has no mark', async () => {
+    agentWith({})
+    ;(walletOf as jest.Mock).mockReturnValue(walletWith(async () => stored))
+    const { queryByTestId } = details()
+    await flush()
+    expect(queryByTestId(revoked)).toBeNull()
+    expect(queryByTestId(unknown)).toBeNull()
+  })
+
+  test('when the issuer cannot be asked, it says so and does not call the credential revoked', async () => {
+    agentWith({})
+    ;(walletOf as jest.Mock).mockReturnValue(walletWith(() => Promise.reject(new Error('offline'))))
+    const { getByTestId, getByText, queryByTestId } = details()
+    await flush()
+    getByText('UT-12345678')
+    getByTestId(unknown)
+    expect(queryByTestId(revoked)).toBeNull()
+  })
+
   test('shows the claims, and closes quietly when the credential is removed', async () => {
     const deleteById = jest.fn().mockResolvedValue(undefined)
     agentWith({}, { didcomm: { credentials: { deleteById } } })
-    ;(walletOf as jest.Mock).mockReturnValue({ credential: async () => ({ id: 'c1', credential: card.credential }) })
+    ;(walletOf as jest.Mock).mockReturnValue(walletWith(async () => stored))
     ;(useCredentialById as jest.Mock).mockReturnValue(exchange)
     const props = { navigation, route: { params: { credentialId: exchange.id } } } as never
     const screen = () => (

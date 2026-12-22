@@ -3342,6 +3342,7 @@ __metadata:
     "@digitalbazaar/credentials-context": "npm:3.2.0"
     "@digitalbazaar/data-integrity": "npm:2.5.0"
     "@digitalbazaar/data-integrity-context": "npm:2.0.1"
+    "@digitalbazaar/ecdsa-rdfc-2019-cryptosuite": "npm:1.3.0"
     "@digitalbazaar/ecdsa-sd-2023-cryptosuite": "npm:3.4.1"
     "@digitalbazaar/eddsa-rdfc-2022-cryptosuite": "npm:1.3.0"
     "@digitalbazaar/multikey-context": "npm:2.0.1"
@@ -3400,6 +3401,7 @@ __metadata:
     mockdate: "npm:~3.0.5"
     moment: "npm:~2.29.4"
     node-notifier: "npm:~10.0.1"
+    pako: "npm:^3.0.3"
     prettier: "npm:~3.4.2"
     query-string: "npm:~7.1.3"
     react: "npm:*"
@@ -4387,13 +4389,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@digitalbazaar/ecdsa-multikey@npm:^1.1.3":
+"@digitalbazaar/ecdsa-multikey@npm:^1.1.3, @digitalbazaar/ecdsa-multikey@npm:^1.6.0":
   version: 1.8.0
   resolution: "@digitalbazaar/ecdsa-multikey@npm:1.8.0"
   dependencies:
     base58-universal: "npm:^2.0.0"
     base64url-universal: "npm:^2.0.0"
   checksum: 10c0/cc57bf403f29915ed401cc2651299bf51aa7cc6d4f631fcda42c5293b7531f715fbe4e30ff52a180cdab0823c932d58a78ff6be660783a8539b3dc2496cf63f9
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/ecdsa-rdfc-2019-cryptosuite@npm:1.3.0":
+  version: 1.3.0
+  resolution: "@digitalbazaar/ecdsa-rdfc-2019-cryptosuite@npm:1.3.0"
+  dependencies:
+    "@digitalbazaar/ecdsa-multikey": "npm:^1.6.0"
+    jsonld: "npm:^9.0.0"
+    rdf-canonize: "npm:^5.0.0"
+  checksum: 10c0/e20b270a6f6689ad00ba789434d39785c39fc29d790647728a024d29533fe67e5d8099966505392e8824f101ff1ccec6f6298b3398a80b63183cf6806accfe20
   languageName: node
   linkType: hard
 
@@ -9221,6 +9234,7 @@ __metadata:
     "@digitalbazaar/credentials-context": "npm:3.2.0"
     "@digitalbazaar/data-integrity": "npm:2.5.0"
     "@digitalbazaar/data-integrity-context": "npm:2.0.1"
+    "@digitalbazaar/ecdsa-rdfc-2019-cryptosuite": "npm:1.3.0"
     "@digitalbazaar/ecdsa-sd-2023-cryptosuite": "npm:3.4.1"
     "@digitalbazaar/eddsa-rdfc-2022-cryptosuite": "npm:1.3.0"
     "@digitalbazaar/multikey-context": "npm:2.0.1"
@@ -9273,6 +9287,7 @@ __metadata:
     jsonld-signatures: "npm:11.6.0"
     lodash.startcase: "npm:~4.4.0"
     moment: "npm:~2.29.4"
+    pako: "npm:^3.0.3"
     pod-install: "npm:~0.1.39"
     prettier: "npm:~3.4.2"
     query-string: "npm:~7.1.3"

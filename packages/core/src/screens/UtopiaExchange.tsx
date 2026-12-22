@@ -161,6 +161,11 @@ const UtopiaExchange: React.FC<UtopiaExchangeProps> = ({ navigation, route }) =>
       <ThemedText>{t('UtopiaCredentials.Reason', { reason: item.reason, ...raw })}</ThemedText>
       {item.credentialId ? (
         <>
+          {item.revoked ? (
+            <ThemedText variant="bold" testID={testIdWithKey('UtopiaDisclosureRevoked')}>
+              {t('CredentialDetails.CredentialRevokedMessageTitle')}
+            </ThemedText>
+          ) : null}
           <ClaimList claims={Object.entries(item.reveals).flatMap(([pointer, value]) => claimsOf(value, pointer))} />
           {item.missing.length ? (
             <ThemedText variant="caption">

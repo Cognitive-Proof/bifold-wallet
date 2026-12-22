@@ -1,4 +1,5 @@
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { Image, StyleSheet, View } from 'react-native'
 
 import { ThemedText } from '../../../components/texts/ThemedText'
@@ -34,8 +35,9 @@ export const ClaimList: React.FC<{ claims: Claim[] }> = ({ claims }) => {
   )
 }
 
-/** A credential at a glance: what it is, who issued it, and whose it is. */
-const UtopiaCard: React.FC<{ credential: Json }> = ({ credential }) => {
+/** A credential at a glance: what it is, who issued it, whose it is, and whether it was revoked. */
+const UtopiaCard: React.FC<{ credential: Json; revoked?: boolean }> = ({ credential, revoked }) => {
+  const { t } = useTranslation()
   const { ColorPalette } = useTheme()
   const claims = subjectClaims(credential)
   const picture = claims.find((c) => isPicture(c.value))?.value as string | undefined
@@ -49,9 +51,17 @@ const UtopiaCard: React.FC<{ credential: Json }> = ({ credential }) => {
       minHeight: 130,
       padding: 16,
       borderRadius: 12,
-      backgroundColor: ColorPalette.brand.primary,
+      backgroundColor: revoked ? ColorPalette.grayscale.mediumGrey : ColorPalette.brand.primary,
     },
-    text: { flex: 1, justifyContent: 'space-between' },
+    text: { flex: 1, justifyContent: 'space-between', gap: 8 },
+    revoked: {
+      alignSelf: 'flex-start',
+      marginTop: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 2,
+      borderRadius: 6,
+      backgroundColor: ColorPalette.semantic.error,
+    },
     onCard: { color: ColorPalette.grayscale.white },
     picture: { width: 78, height: 98, borderRadius: 6 },
   })
@@ -65,6 +75,13 @@ const UtopiaCard: React.FC<{ credential: Json }> = ({ credential }) => {
           <ThemedText variant="caption" style={styles.onCard}>
             {issuerName(credential)}
           </ThemedText>
+          {revoked ? (
+            <View style={styles.revoked} testID={testIdWithKey('UtopiaCardRevoked')}>
+              <ThemedText variant="bold" style={styles.onCard}>
+                {t('CredentialDetails.Revoked')}
+              </ThemedText>
+            </View>
+          ) : null}
         </View>
         {person ? (
           <ThemedText variant="bold" style={styles.onCard}>

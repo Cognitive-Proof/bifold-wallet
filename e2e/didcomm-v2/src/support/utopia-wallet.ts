@@ -59,6 +59,11 @@ export async function createWallet(options: {
   return {
     did: await wallet.did(),
     credentials: (): Promise<StoredCredential[]> => wallet.credentials(),
+    /** What the credential list marks as revoked: the ids of those credentials, by the issuers' published lists. */
+    async revoked() {
+      const checked = await Promise.all((await wallet.credentials()).map(({ id }) => wallet.checkRevocation(id)))
+      return checked.filter((c) => c?.revokedAt).map((c) => c!.id)
+    },
     /** Everything the service sends on this invitation is answered; next() tells how it went. */
     async connect(invitationUrl: string) {
       const connectionId = crypto.randomUUID()

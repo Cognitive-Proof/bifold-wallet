@@ -21,11 +21,23 @@ import {
 } from './credentials'
 import { createDocumentLoader, didKeyDocument, type DocumentLoader, fetchJson, type HostMap } from './documents'
 import type { OfferData, PresentationRequestData } from './protocol'
+import { bitAt, readRevocationList, revocationEntry } from './revocation'
 
 const HOLDER_RECORD = 'utopia-holder'
 const CREDENTIAL_KIND = 'utopia-credential'
+// What the issuers themselves allow a list to be cached for
+const LIST_FRESH_MS = 60_000
+// Asked in the background, and a service that was asleep takes a while
+const LIST_TIMEOUT_MS = 90_000
 
-export type StoredCredential = { id: string; types: string[]; receivedAt: string; credential: Credential }
+export type StoredCredential = {
+  id: string
+  types: string[]
+  receivedAt: string
+  credential: Credential
+  /** When this wallet found it revoked by its issuer. Revocation is one-way, so this stays. */
+  revokedAt?: string
+}
 
 /** What answering one item of a request would disclose. */
 export type Disclosure = {
@@ -34,6 +46,8 @@ export type Disclosure = {
   /** The credential that would be used; none if the wallet has no usable one. */
   credentialId?: string
   issuer?: string
+  /** The issuer has revoked it: the service will probably refuse it. */
+  revoked?: boolean
   /** The values asked for that the credential has, by JSON pointer. */
   reveals: Record<string, unknown>
   /** What was asked for and isn't there. */
@@ -49,10 +63,11 @@ const isCurrent = ({ credential }: StoredCredential) => {
 export class UtopiaWallet {
   private holder?: Promise<{ did: string; signer: Signer }>
   private readonly documentLoader: DocumentLoader
+  private readonly lists = new Map<string, { at: number; bits: Promise<Uint8Array> }>()
 
   public constructor(
     private readonly agentContext: AgentContext,
-    hosts?: HostMap
+    private readonly hosts?: HostMap
   ) {
     this.documentLoader = createDocumentLoader({
       hosts,
@@ -124,16 +139,52 @@ export class UtopiaWallet {
     if (await this.credential(id)) await this.records.deleteById(id)
   }
 
-  /** What answering `query` would disclose, from the newest current credential of each type. */
+  /**
+   * Ask a credential's issuer whether it has revoked it, and remember it if so. Throws if that can't be found out.
+   */
+  public async checkRevocation(id: string): Promise<StoredCredential | undefined> {
+    const stored = await this.credential(id)
+    if (!stored || stored.revokedAt) return stored
+    const entry = revocationEntry(stored.credential)
+    if (!entry || !bitAt(await this.revocationList(entry.url, issuerOf(stored.credential)), entry.index)) return stored
+    const record = await this.records.findById(id)
+    // Removed meanwhile
+    if (!record) return undefined
+    const revokedAt = new Date().toISOString()
+    record.content = { ...record.content, revokedAt }
+    await this.records.update(record)
+    return { ...stored, revokedAt }
+  }
+
+  private revocationList(url: string, issuer: string | undefined) {
+    const key = `${issuer} ${url}`
+    const known = this.lists.get(key)
+    if (known && Date.now() - known.at < LIST_FRESH_MS) return known.bits
+    const bits = fetchJson(url, this.hosts, LIST_TIMEOUT_MS).then((list) =>
+      readRevocationList(list, { url, issuer }, this.documentLoader)
+    )
+    const entry = { at: Date.now(), bits }
+    this.lists.set(key, entry)
+    // A failure isn't kept
+    bits.catch(() => this.lists.get(key) === entry && this.lists.delete(key))
+    return bits
+  }
+
+  /**
+   * What answering `query` would disclose, from the newest current credential of each type. One known to be revoked is
+   * used only if there is no other.
+   */
   public async preview(query: QueryItem[]): Promise<Disclosure[]> {
     const all = await this.credentials()
     return query.map(({ type, reason, reveal }) => {
-      const found = all.find((c) => c.types.includes(type) && isCurrent(c))
+      const usable = all.filter((c) => c.types.includes(type) && isCurrent(c))
+      const found = usable.find((c) => !c.revokedAt) ?? usable[0]
       const values = reveal.map((pointer) => [pointer, atPointer(found?.credential, pointer)] as const)
       return {
         type,
         reason,
         ...(found ? { credentialId: found.id, issuer: issuerOf(found.credential) } : {}),
+        ...(found?.revokedAt ? { revoked: true } : {}),
         reveals: Object.fromEntries(values.filter(([, value]) => value !== undefined)),
         missing: values.filter(([, value]) => value === undefined).map(([pointer]) => pointer),
       }

@@ -29,14 +29,14 @@ export function didWebUrl(did: string): string {
   return `${LOCAL_HOST.test(host) ? 'http' : 'https'}://${host}${path.length ? `/${path.join('/')}` : '/.well-known'}/did.json`
 }
 
-export async function fetchJson(url: string, hosts: HostMap = {}): Promise<Json> {
+export async function fetchJson(url: string, hosts: HostMap = {}, timeoutMs = FETCH_TIMEOUT_MS): Promise<Json> {
   const [, scheme, host, rest] = /^(https?):\/\/([^/?#]+)(.*)$/.exec(url) ?? []
   const elsewhere = host ? hosts[host] : undefined
   if (!elsewhere && scheme !== 'https' && !(host && LOCAL_HOST.test(host))) {
     throw new Error(`Refusing to fetch ${url} without https`)
   }
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const response = await fetch(elsewhere ? elsewhere + rest : url, {
       signal: controller.signal,

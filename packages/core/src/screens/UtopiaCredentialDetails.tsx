@@ -29,7 +29,7 @@ const UtopiaCredentialDetails: React.FC<{ exchange: DidCommCredentialExchangeRec
   const { ColorPalette } = useTheme()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [removing, setRemoving] = useState(false)
-  const stored = useUtopiaCredential(exchange)
+  const { stored, unchecked } = useUtopiaCredential(exchange)
 
   const styles = StyleSheet.create({
     container: { flex: 1, backgroundColor: ColorPalette.brand.primaryBackground },
@@ -67,7 +67,14 @@ const UtopiaCredentialDetails: React.FC<{ exchange: DidCommCredentialExchangeRec
     const { credential } = stored
     return (
       <>
-        <UtopiaCard credential={credential} />
+        <UtopiaCard credential={credential} revoked={Boolean(stored.revokedAt)} />
+        {stored.revokedAt ? (
+          <InfoBox
+            notificationType={InfoBoxType.Error}
+            title={t('CredentialDetails.CredentialRevokedMessageTitle')}
+            description={t('CredentialDetails.CredentialRevokedMessageBody')}
+          />
+        ) : null}
         <ClaimList claims={subjectClaims(credential)} />
         <View>
           <ThemedText variant="caption">
@@ -80,6 +87,14 @@ const UtopiaCredentialDetails: React.FC<{ exchange: DidCommCredentialExchangeRec
               interpolation: { escapeValue: false },
             })}
           </ThemedText>
+          {unchecked ? (
+            <ThemedText variant="caption" testID={testIdWithKey('UtopiaRevocationUnknown')}>
+              {t('UtopiaCredentials.RevocationUnknown', {
+                issuer: issuerName(credential),
+                interpolation: { escapeValue: false },
+              })}
+            </ThemedText>
+          ) : null}
         </View>
       </>
     )

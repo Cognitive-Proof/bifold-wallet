@@ -684,7 +684,8 @@
     "NeedsDidCommV2": "Activez DIDComm v2 dans les options pour développeurs, puis redémarrez l'application.",
     "Unreadable": "Ce justificatif est illisible",
     "IssuedBy": "Émis par {{issuer}}",
-    "Valid": "Valide du {{from}} au {{until}}"
+    "Valid": "Valide du {{from}} au {{until}}",
+    "RevocationUnknown": "Impossible de joindre {{issuer}} pour vérifier si ce justificatif est toujours valide."
   },
   "CawgSignoff": {
     "Title": "Demande d'approbation",

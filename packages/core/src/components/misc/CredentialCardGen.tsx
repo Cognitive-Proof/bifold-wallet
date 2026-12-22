@@ -150,11 +150,11 @@ const UtopiaCredentialCard: React.FC<{ exchange: DidCommCredentialExchangeRecord
   onPress,
 }) => {
   const { t } = useTranslation()
-  const stored = useUtopiaCredential(exchange)
+  const { stored } = useUtopiaCredential(exchange)
   return (
     <TouchableOpacity accessibilityRole="button" onPress={onPress} disabled={!onPress}>
       {stored ? (
-        <UtopiaCard credential={stored.credential} />
+        <UtopiaCard credential={stored.credential} revoked={Boolean(stored.revokedAt)} />
       ) : (
         <ThemedText>{stored === null ? t('UtopiaCredentials.Unreadable') : ' '}</ThemedText>
       )}

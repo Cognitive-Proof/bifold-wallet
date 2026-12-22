@@ -678,7 +678,8 @@
     "NeedsDidCommV2": "Turn on DIDComm v2 in the developer options, then restart the app.",
     "Unreadable": "This credential can't be read",
     "IssuedBy": "Issued by {{issuer}}",
-    "Valid": "Valid from {{from}} until {{until}}"
+    "Valid": "Valid from {{from}} until {{until}}",
+    "RevocationUnknown": "Couldn't reach {{issuer}} to check whether this credential is still valid."
   },
   "CawgSignoff": {
     "Title": "Sign-off request",
