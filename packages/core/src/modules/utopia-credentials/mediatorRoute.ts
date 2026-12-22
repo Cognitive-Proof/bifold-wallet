@@ -1,5 +1,5 @@
 // Being a client of a Cognitive-Proof DIDComm mediator (Cognitive-Proof/didcomm-mediator-durable-object). It differs
-// from a Credo mediator in three ways:
+// from a Credo mediator in two ways:
 //
 // - An invitation enrolls the wallet with its first message, a trust ping that asks for the answer on the same request
 //   (return_route: all).
@@ -7,8 +7,6 @@
 //   It answers a keylist-update with a challenge; the wallet sends the update again with a `proof`: a message
 //   authcrypted by the new DID to the mediator (https://cognitive-proof.org/route-proof/1.0/add). Credo drops the
 //   `challenge` when it parses the answer, so these two messages are sent and read here, with Credo's envelope code.
-// - It refuses every control message without return_route: all. Credo's acknowledgement of a delivery doesn't ask for
-//   it, and would be dropped: the same messages would come again at every poll.
 //
 // Only connections marked by provisionRouteProofMediator are treated this way. Every other mediator is Credo's.
 import {
@@ -32,8 +30,6 @@ import {
   DidCommMediationRepository,
   DidCommMediationState,
   DidCommMediatorPickupStrategy,
-  type DidCommMessage,
-  DidCommMessagePickupV4Protocol,
   DidCommMessageSender,
   DidCommOutboundMessageContext,
   DidCommRoutingService,
@@ -41,7 +37,6 @@ import {
   DidCommV2EnvelopeService,
   type DidCommV2KeyAgreementJwk,
   type DidCommV2PlaintextMessage,
-  ReturnRouteTypes,
 } from '@credo-ts/didcomm'
 
 export const ROUTE_PROOF_MEDIATOR_GOAL_CODE = 'request-mediate'
@@ -210,9 +205,8 @@ export async function provisionRouteProofMediator(
   return mediation
 }
 
-/** Teach this agent's Credo to register routes with, and acknowledge deliveries from, the marked mediators. */
+/** Teach this agent's Credo to register routes with the marked mediators. */
 export function installRouteProofs(agentContext: AgentContext) {
-  acknowledgeOnReturnRoute()
   const routing = agentContext.dependencyManager.resolve(DidCommRoutingService)
   const register = routing.registerRecipientDidForV2Routing.bind(routing)
   routing.registerRecipientDidForV2Routing = async (context, options, did) => {
@@ -227,20 +221,5 @@ export function installRouteProofs(agentContext: AgentContext) {
       }
     }
     return register(context, options, did)
-  }
-}
-
-let acknowledging = false
-function acknowledgeOnReturnRoute() {
-  if (acknowledging) return
-  acknowledging = true
-  const protocol = DidCommMessagePickupV4Protocol.prototype as unknown as {
-    processDelivery(context: { connection?: DidCommConnectionRecord }): Promise<DidCommMessage | undefined>
-  }
-  const processDelivery = protocol.processDelivery
-  protocol.processDelivery = async function (context) {
-    const reply = await processDelivery.call(this, context)
-    if (isMarked(context.connection)) reply?.setReturnRouting(ReturnRouteTypes.all)
-    return reply
   }
 }
