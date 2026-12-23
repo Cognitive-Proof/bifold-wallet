@@ -3331,7 +3331,7 @@ __metadata:
     "@bifold/oca": "npm:3.1.6"
     "@bifold/react-hooks": "npm:3.1.6"
     "@bifold/verifier": "npm:3.1.6"
-    "@cognitive-proof/credo-cawg": "file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz"
+    "@cognitive-proof/credo-cawg": "npm:0.1.0"
     "@credo-ts/anoncreds": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/askar": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/core": "npm:0.8.0-alpha-20261203095846"
@@ -3959,27 +3959,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cognitive-proof/credo-cawg@file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz::locator=%40bifold%2Fcore%40workspace%3Apackages%2Fcore":
+"@cognitive-proof/credo-cawg@npm:0.1.0":
   version: 0.1.0
-  resolution: "@cognitive-proof/credo-cawg@file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz#../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz::hash=3eb533&locator=%40bifold%2Fcore%40workspace%3Apackages%2Fcore"
+  resolution: "@cognitive-proof/credo-cawg@npm:0.1.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40cognitive-proof%2Fcredo-cawg%2F0.1.0%2Fecb8952d2efd0b319759196fe19da16d984f699d"
   dependencies:
     cbor-x: "npm:^1.6.8"
   peerDependencies:
     "@credo-ts/core": 0.8.0-alpha-20261203095846
     "@credo-ts/didcomm": 0.8.0-alpha-20261203095846
-  checksum: 10c0/7d4abe1497ecd62712490fe64cbe688c8288809f6cb5d593aefbaa491fdc5e82d10e51e0925a61a9ea1c2028fe79460b24cbd3d12d0ae41af82dbf3872a298f8
-  languageName: node
-  linkType: hard
-
-"@cognitive-proof/credo-cawg@file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz::locator=bifold-app%40workspace%3Asamples%2Fapp":
-  version: 0.1.0
-  resolution: "@cognitive-proof/credo-cawg@file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz#../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz::hash=3eb533&locator=bifold-app%40workspace%3Asamples%2Fapp"
-  dependencies:
-    cbor-x: "npm:^1.6.8"
-  peerDependencies:
-    "@credo-ts/core": 0.8.0-alpha-20261203095846
-    "@credo-ts/didcomm": 0.8.0-alpha-20261203095846
-  checksum: 10c0/7d4abe1497ecd62712490fe64cbe688c8288809f6cb5d593aefbaa491fdc5e82d10e51e0925a61a9ea1c2028fe79460b24cbd3d12d0ae41af82dbf3872a298f8
+  checksum: 10c0/aef29bd793644cd9a3b12d62af1e7b07e703fc590d6d92d3d259136a5042fc9331432b2dacfaaa1699170481ab7b6db69cb28a9c0e36b755629248a4daa79062
   languageName: node
   linkType: hard
 
@@ -9247,7 +9235,7 @@ __metadata:
     "@bifold/core": "npm:3.1.6"
     "@bifold/oca": "npm:3.1.6"
     "@bifold/react-hooks": "npm:3.1.6"
-    "@cognitive-proof/credo-cawg": "file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz"
+    "@cognitive-proof/credo-cawg": "npm:0.1.0"
     "@credo-ts/anoncreds": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/askar": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/core": "npm:0.8.0-alpha-20261203095846"

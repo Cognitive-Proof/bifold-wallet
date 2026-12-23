@@ -235,7 +235,7 @@
     ]
   },
   "dependencies": {
-    "@cognitive-proof/credo-cawg": "file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz",
+    "@cognitive-proof/credo-cawg": "0.1.0",
     "@digitalbazaar/credentials-context": "3.2.0",
     "@digitalbazaar/data-integrity": "2.5.0",
     "@digitalbazaar/data-integrity-context": "2.0.1",
