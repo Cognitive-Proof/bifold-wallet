@@ -12,7 +12,7 @@ import {
   CertEnrollProblem,
   findCawgCertificates,
   keyFingerprint,
-} from '../../../packages/core/src/modules/cawg-cert-enroll'
+} from '@cognitive-proof/credo-cawg'
 import {
   type Mediator,
   mediatorInvitationUrl,

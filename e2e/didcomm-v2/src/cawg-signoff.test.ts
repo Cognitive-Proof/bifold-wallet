@@ -20,9 +20,10 @@ import { dirname, resolve } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { type CawgCertificate, CertEnrollment } from '../../../packages/core/src/modules/cawg-cert-enroll'
 import {
+  type CawgCertificate,
   CawgSignoff,
+  CertEnrollment,
   findGrant,
   findGrants,
   findSignedAssets,
@@ -32,7 +33,7 @@ import {
   type SignoffGrantChangedEvent,
   SignoffProblem,
   verifyProofs,
-} from '../../../packages/core/src/modules/cawg-signoff'
+} from '@cognitive-proof/credo-cawg'
 import {
   type Mediator,
   mediatorInvitationUrl,

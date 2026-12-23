@@ -13,6 +13,7 @@
     "bcovrin-issuer": "node --import ./register.mjs src/simulator-bcovrin-issuer.ts"
   },
   "dependencies": {
+    "@cognitive-proof/credo-cawg": "file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz",
     "@credo-ts/anoncreds": "0.8.0-alpha-20261203095846",
     "@credo-ts/askar": "0.8.0-alpha-20261203095846",
     "@credo-ts/core": "0.8.0-alpha-20261203095846",

@@ -235,6 +235,7 @@
     ]
   },
   "dependencies": {
+    "@cognitive-proof/credo-cawg": "file:../../../credo-cawg/cognitive-proof-credo-cawg-0.1.0.tgz",
     "@digitalbazaar/credentials-context": "3.2.0",
     "@digitalbazaar/data-integrity": "2.5.0",
     "@digitalbazaar/data-integrity-context": "2.0.1",
@@ -247,7 +248,6 @@
     "@openwallet-foundation/askar-react-native": "0.6.1",
     "@openwallet-foundation/askar-shared": "0.6.1",
     "@types/base-64": "^1.0.2",
-    "cbor-x": "^1.6.8",
     "jsonld-signatures": "11.6.0",
     "pako": "^3.0.3",
     "react-native-nitro-image": "^0.15.2",

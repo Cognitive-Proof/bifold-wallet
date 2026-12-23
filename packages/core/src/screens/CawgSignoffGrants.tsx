@@ -21,7 +21,7 @@ import {
   type SignoffGrant,
   type SignoffGrantChangedEvent,
   type SignedAsset,
-} from '../modules/cawg-signoff'
+} from '@cognitive-proof/credo-cawg'
 import { testIdWithKey } from '../utils/testable'
 import { shortDid } from './CawgSignoff'
 

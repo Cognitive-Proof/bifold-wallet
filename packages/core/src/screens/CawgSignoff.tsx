@@ -1,6 +1,6 @@
 // CAWG Sign-off: did-com-o-tron asks the person to sign off on an asset (direct), to let an agent sign for them
 // (delegate), or, when this wallet is that agent, to sign for its principal (delegated). The exchange and its checks
-// are CawgSignoff (modules/cawg-signoff); this screen shows what is asked, honestly and in full, and keeps the app
+// are CawgSignoff (@cognitive-proof/credo-cawg); this screen shows what is asked, honestly and in full, and keeps the app
 // open until the requester acks: it answers only on the WebSocket the wallet opened.
 import { useAgent } from '@bifold/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
@@ -20,7 +20,7 @@ import {
   type SignoffOutcome,
   type SignoffStep,
   SignoffError,
-} from '../modules/cawg-signoff'
+} from '@cognitive-proof/credo-cawg'
 import { DeliveryStackParams, Screens } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 

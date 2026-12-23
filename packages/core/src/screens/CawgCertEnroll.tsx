@@ -1,5 +1,5 @@
 // CAWG certificate enrollment: gets a signing certificate for the person's email from a certificate authority,
-// over DIDComm v2. The exchange is CertEnrollment (modules/cawg-cert-enroll); this screen asks for the email and
+// over DIDComm v2. The exchange is CertEnrollment (@cognitive-proof/credo-cawg); this screen asks for the email and
 // the emailed code, or shows the fingerprint to confirm on the CA's website, and keeps the app open meanwhile:
 // the CA answers only on the WebSocket the wallet opened.
 import { useAgent } from '@bifold/react-hooks'
@@ -20,7 +20,7 @@ import {
   CertEnrollment,
   CertEnrollModule,
   type CertEnrollStep,
-} from '../modules/cawg-cert-enroll'
+} from '@cognitive-proof/credo-cawg'
 import { DeliveryStackParams, Screens } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 
