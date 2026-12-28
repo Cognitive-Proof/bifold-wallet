@@ -94,12 +94,14 @@ const CawgSignoffGrants: React.FC = () => {
           })
         : t('CawgSignoff.RevokedByYou', { date: formatDate(grant.revokedAt), interpolation: { escapeValue: false } })
     }
+    if (grant.status === 'pending') return t('CawgSignoff.Pending')
+    if (grant.status === 'failed') return t('CawgSignoff.Failed')
     return Date.parse(grant.validUntil) < Date.now() ? t('CawgSignoff.Expired') : t('CawgSignoff.Active')
   }
 
   const signedCard = (s: SignedAsset) => (
     <View key={s.requestId} style={styles.card} testID={testIdWithKey(`CawgSigned-${s.requestId}`)}>
-      <ThemedText variant="bold">{s.title ?? s.purpose}</ThemedText>
+      <ThemedText variant="bold">{s.purpose}</ThemedText>
       <ThemedText variant="caption">
         {t('CawgSignoff.Requester')}: {shortDid(s.requesterDid)}
       </ThemedText>

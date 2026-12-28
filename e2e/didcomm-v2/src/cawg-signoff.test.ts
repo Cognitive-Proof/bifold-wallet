@@ -104,9 +104,10 @@ async function enroll(wallet: Wallet, email: string, root: string): Promise<Cawg
     invitationUrl: url,
     email,
     acceptedRoots: [root],
+    trustedCas: [`did:web:${encodeURIComponent(new URL(CA).host)}`],
   })
   try {
-    const issued = await enrollment.submitCode(await emailedCode(email))
+    const issued = await enrollment.submitCode(await emailedCode(email), { matchesEmail: true })
     assert.equal(issued.step, 'issued')
     return (issued as { certificate: CawgCertificate }).certificate
   } finally {

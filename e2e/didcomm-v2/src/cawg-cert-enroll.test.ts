@@ -24,6 +24,8 @@ import {
 import { SharedIndyRegistry } from './support/registry'
 
 const CA = process.env.CA_ORIGIN ?? 'http://localhost:4011'
+const CA_HOST = new URL(CA).host
+const CA_DID = `did:web:${encodeURIComponent(CA_HOST)}`
 
 async function api<T = Record<string, unknown>>(path: string, json?: unknown): Promise<T> {
   const res = await fetch(`${CA}${path}`, {
@@ -90,14 +92,18 @@ describe('CAWG certificate enrollment with ca-example-cawg', { skip: caRunning ?
       acceptedRoots: [root],
     })
     try {
-      assert.deepEqual(step, { step: 'code', sentTo: email })
+      const { fingerprint } = enrollment
+      assert.deepEqual(step, { step: 'approve-ca', ca: CA_HOST, caDid: CA_DID, fingerprint })
+      assert.deepEqual(await enrollment.approveCa(), { step: 'code', ca: CA_HOST, fingerprint, sentTo: email })
       const code = await emailedCode(email)
+      const mail = (await api<{ to: string; body: string }[]>('/api/outbox')).find((e) => e.to === email)!.body
+      assert.ok(mail.includes(CA_HOST) && mail.includes(fingerprint), 'the email names the CA and the fingerprint')
 
-      const retry = await enrollment.submitCode(code === '000000' ? '111111' : '000000')
+      const retry = await enrollment.submitCode(code === '000000' ? '111111' : '000000', { matchesEmail: true })
       assert.equal(retry.step, 'code')
       assert.ok(retry.step === 'code' && retry.retry, 'the CA says why the code was refused')
 
-      const issued = await enrollment.submitCode(code)
+      const issued = await enrollment.submitCode(code, { matchesEmail: true })
       assert.equal(issued.step, 'issued')
       if (issued.step !== 'issued') return
       assert.equal(issued.certificate.email, email)
@@ -130,12 +136,18 @@ describe('CAWG certificate enrollment with ca-example-cawg', { skip: caRunning ?
       invitationUrl: url,
       email,
       acceptedRoots: [root],
+      trustedCas: [CA_DID],
     })
     try {
       assert.equal(step.step, 'confirm')
       if (step.step !== 'confirm') return
       assert.equal(step.fingerprint, keyFingerprint(enrollment.didKey))
-      const page = await api<{ step: string; fingerprint: string }>(`/api/enrollments/${id}`)
+      // The wallet's answer may still be on its way
+      let page = { step: '', fingerprint: '' }
+      for (let n = 0; n < 40 && page.step !== 'confirm'; n++) {
+        if (n) await new Promise((r) => setTimeout(r, 100))
+        page = await api<{ step: string; fingerprint: string }>(`/api/enrollments/${id}`)
+      }
       assert.equal(page.step, 'confirm')
       assert.equal(page.fingerprint, step.fingerprint, 'the website shows the same fingerprint')
 
@@ -159,9 +171,10 @@ describe('CAWG certificate enrollment with ca-example-cawg', { skip: caRunning ?
       invitationUrl: url,
       email,
       acceptedRoots: ['not-this-root'],
+      trustedCas: [CA_DID],
     })
     try {
-      await assert.rejects(enrollment.submitCode(await emailedCode(email)), (error: unknown) => {
+      await assert.rejects(enrollment.submitCode(await emailedCode(email), { matchesEmail: true }), (error: unknown) => {
         assert.ok(error instanceof CertEnrollError)
         assert.equal(error.code, CertEnrollProblem.chainMismatch)
         return true

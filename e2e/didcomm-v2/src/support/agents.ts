@@ -19,6 +19,7 @@ import {
   type DidCommVersion,
   DidCommWsOutboundTransport,
 } from '@credo-ts/didcomm'
+import { CawgSignoffModule, CertEnrollModule } from '@cognitive-proof/credo-cawg'
 import { agentDependencies, DidCommHttpInboundTransport, DidCommWsInboundTransport } from '@credo-ts/node'
 import { anoncredsNodeJS } from '@hyperledger/anoncreds-nodejs'
 import { askarNodeJS } from '@openwallet-foundation/askar-nodejs'
@@ -186,9 +187,18 @@ export const newWalletSecret = (): WalletSecret => ({
   salt: 'e2e',
 })
 
+/** did:web over plain HTTP, for a CA or requester on this machine: the CAWG modules resolve it over HTTPS only. */
+async function resolveLocalDid(did: string) {
+  const host = decodeURIComponent(did.split(':')[2] ?? '')
+  const scheme = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? 'http' : 'https'
+  const res = await fetch(`${scheme}://${host}/.well-known/did.json`)
+  if (!res.ok) throw new Error(`${did} could not be resolved: ${res.status}`)
+  return res.json()
+}
+
 /**
  * The wallet: Bifold's getAgentModules and the transports and link secret that useBifoldAgentSetup adds.
- * One substitution: the AnonCreds registries. Bifold's Indy VDR registry would ask a real ledger, so the
+ * Two substitutions: the CAWG modules resolve a did:web on this machine over HTTP, and the AnonCreds registries. Bifold's Indy VDR registry would ask a real ledger, so the
  * shared registry answers for the did:indy:e2e:test namespace.
  */
 export async function startWallet(options: {
@@ -210,6 +220,12 @@ export async function startWallet(options: {
     dependencies: agentDependencies,
     modules: {
       ...modules,
+      ...(options.enableDidCommV2
+        ? {
+            cawgCertEnroll: new CertEnrollModule({ trust: { resolveDid: resolveLocalDid } }),
+            cawgSignoff: new CawgSignoffModule({ trust: { resolveDid: resolveLocalDid } }),
+          }
+        : {}),
       anoncreds: new AnonCredsModule({ anoncreds: anoncredsNodeJS, registries: [options.registry] }),
     },
   })
