@@ -31,6 +31,12 @@ One substitution: the wallet's AnonCreds registry. Bifold's Indy VDR registry as
 | -------------------- | ------------------------------------------------------------------------------------------------------ |
 | `didcomm-v2.test.ts` | `enableDidCommV2`; a Coordinate Mediation 1.0 + 2.0 mediator; a v1+v2 issuer and a v1-only issuer      |
 | `mediators.test.ts`  | DIDComm v2 off with a v1 mediator; DIDComm v2 on behind a v1-only mediator; a known Credo mediator bug |
+| `cawg-cert-enroll.test.ts` | Certificates from a running ca-example-cawg: codes, web enrollment, renewal and revocation    |
+| `cawg-signoff.test.ts` | Sign-offs for a running did-com-o-tron, with a certificate from ca-example-cawg                      |
+| `open-wallet-tauri.test.ts` | Open Wallet's `owt` command: contacts, and CAWG with one CA and one service for both wallets |
+
+The last three are skipped when what they need isn't there: the CA at `CA_ORIGIN` (http://localhost:4011), did-com-o-tron on
+port 8080, and `owt` in `../../../Open_Wallet_Tauri/target/debug`, or where `OWT_BIN` says.
 
 ## Findings
 

@@ -12,6 +12,7 @@ import {
   CertEnrollProblem,
   findCawgCertificates,
   keyFingerprint,
+  revokeCertificate,
 } from '@cognitive-proof/credo-cawg'
 import {
   type Mediator,
@@ -162,6 +163,41 @@ describe('CAWG certificate enrollment with ca-example-cawg', { skip: caRunning ?
     } finally {
       await enrollment.close()
     }
+  })
+
+  test('a certificate is renewed with a new key, and then each is revoked by its own', async () => {
+    const email = newEmail('renew')
+    const invite = async () => (await post<{ url: string }>('/api/invitations')).url
+    const options = { email, acceptedRoots: [root], trustedCas: [CA_DID] }
+    const first = await CertEnrollment.start(wallet.context, { ...options, invitationUrl: await invite() })
+    const issued = await first.enrollment.submitCode(await emailedCode(email), { matchesEmail: true })
+    await first.enrollment.close()
+    assert.ok(issued.step === 'issued')
+    const old = issued.certificate
+    // The CA renews a certificate once it has the wallet's ack for it
+    await new Promise((r) => setTimeout(r, 300))
+
+    const again = await CertEnrollment.start(wallet.context, { ...options, invitationUrl: await invite(), renews: old })
+    await again.enrollment.close()
+    assert.ok(again.step.step === 'issued', `the CA asks for nothing more, not: ${again.step.step}`)
+    const renewed = again.step.certificate
+    assert.equal(renewed.method, 'renewal')
+    assert.equal(renewed.renews, old.serial)
+    assert.notEqual(renewed.didKey, old.didKey)
+
+    const isRevoked = async (serial: string) => {
+      const listed = await api<{ serial: string }[]>('/api/certificates')
+      return /"revoked[^"]*":(?!null|false)/i.test(JSON.stringify(listed.find((c) => c.serial === serial)))
+    }
+    assert.equal(await isRevoked(old.serial), false, 'renewing does not revoke the old certificate')
+    const { revoked } = await revokeCertificate(wallet.context, old, { invitationUrl: await invite(), reason: 'superseded' })
+    assert.equal(revoked?.by, 'wallet')
+    assert.equal(await isRevoked(old.serial), true)
+    assert.equal(await isRevoked(renewed.serial), false)
+    await revokeCertificate(wallet.context, renewed, { invitationUrl: await invite() })
+    assert.equal(await isRevoked(renewed.serial), true)
+    const kept = (await findCawgCertificates(wallet.context)).filter((c) => c.email === email)
+    assert.ok(kept.length === 2 && kept.every((c) => c.revoked), 'the wallet knows that both are revoked')
   })
 
   test('a certificate from a root the wallet does not trust is refused, and the CA revokes it', async () => {
