@@ -3331,6 +3331,7 @@ __metadata:
     "@bifold/oca": "npm:3.1.6"
     "@bifold/react-hooks": "npm:3.1.6"
     "@bifold/verifier": "npm:3.1.6"
+    "@cognitive-proof/credo-cawg": "npm:0.5.0"
     "@credo-ts/anoncreds": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/askar": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/core": "npm:0.8.0-alpha-20261203095846"
@@ -3339,6 +3340,13 @@ __metadata:
     "@credo-ts/openid4vc": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/react-native": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/webvh": "npm:0.8.0-alpha-20261203095846"
+    "@digitalbazaar/credentials-context": "npm:3.2.0"
+    "@digitalbazaar/data-integrity": "npm:2.5.0"
+    "@digitalbazaar/data-integrity-context": "npm:2.0.1"
+    "@digitalbazaar/ecdsa-rdfc-2019-cryptosuite": "npm:1.3.0"
+    "@digitalbazaar/ecdsa-sd-2023-cryptosuite": "npm:3.4.1"
+    "@digitalbazaar/eddsa-rdfc-2022-cryptosuite": "npm:1.3.0"
+    "@digitalbazaar/multikey-context": "npm:2.0.1"
     "@formatjs/intl-datetimeformat": "npm:~6.18.2"
     "@formatjs/intl-displaynames": "npm:~6.8.13"
     "@formatjs/intl-getcanonicallocales": "npm:~2.5.6"
@@ -3350,6 +3358,8 @@ __metadata:
     "@hyperledger/anoncreds-react-native": "npm:0.4.1-alpha-20260609124337"
     "@hyperledger/indy-vdr-react-native": "npm:0.3.1-dev.1"
     "@hyperledger/indy-vdr-shared": "npm:0.3.1-dev.1"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
     "@openwallet-foundation/askar-react-native": "npm:0.6.1"
     "@openwallet-foundation/askar-shared": "npm:0.6.1"
     "@react-native-async-storage/async-storage": "npm:~2.2.0"
@@ -3379,7 +3389,6 @@ __metadata:
     babel-plugin-module-resolver: "npm:~5.0.2"
     base-64: "npm:~1.0.0"
     buffer: "npm:~6.0.3"
-    cbor-x: "npm:^1.6.8"
     eslint: "npm:~8.57.1"
     eslint-import-resolver-typescript: "npm:~3.6.3"
     eslint-plugin-import: "npm:~2.29.1"
@@ -3387,10 +3396,12 @@ __metadata:
     i18next: "npm:~25.8.0"
     install-peerdeps: "npm:~3.0.7"
     jest: "npm:~29.6.4"
+    jsonld-signatures: "npm:11.6.0"
     lodash.startcase: "npm:~4.4.0"
     mockdate: "npm:~3.0.5"
     moment: "npm:~2.29.4"
     node-notifier: "npm:~10.0.1"
+    pako: "npm:^3.0.3"
     prettier: "npm:~3.4.2"
     query-string: "npm:~7.1.3"
     react: "npm:*"
@@ -3948,6 +3959,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@cognitive-proof/credo-cawg@npm:0.5.0":
+  version: 0.5.0
+  resolution: "@cognitive-proof/credo-cawg@npm:0.5.0::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40cognitive-proof%2Fcredo-cawg%2F0.5.0%2F4f908bea7ca3d5056a2734c4adc0581a147c06f7"
+  dependencies:
+    "@peculiar/asn1-schema": "npm:^2.11.1"
+    "@peculiar/asn1-x509": "npm:^2.11.1"
+    cbor-x: "npm:^1.6.8"
+    pako: "npm:^3.0.3"
+  peerDependencies:
+    "@credo-ts/core": 0.8.0-alpha-20261203095846
+    "@credo-ts/didcomm": 0.8.0-alpha-20261203095846
+  checksum: 10c0/48adb58a8b2a0f2ada4631f97d69c3a2042bb81f09fa011e81cd857b39870d711b2f092e06e30add771e7946b367de9b3643dbce8b1cc2516914f68dbee0f3d0
+  languageName: node
+  linkType: hard
+
 "@commitlint/cli@npm:^17.7.2":
   version: 17.8.1
   resolution: "@commitlint/cli@npm:17.8.1"
@@ -4341,10 +4367,97 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@digitalbazaar/credentials-context@npm:^3.2.0":
+"@digitalbazaar/credentials-context@npm:3.2.0, @digitalbazaar/credentials-context@npm:^3.2.0":
   version: 3.2.0
   resolution: "@digitalbazaar/credentials-context@npm:3.2.0"
   checksum: 10c0/65a3a6964d5d418eb4279b02d661896832105e21e28f447333870c9469513a6038793b50809636caca6c60477a1c411ee4bae9ef9add33aa6a8827c9a55b9148
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/data-integrity-context@npm:2.0.1":
+  version: 2.0.1
+  resolution: "@digitalbazaar/data-integrity-context@npm:2.0.1"
+  checksum: 10c0/b65c8a4f944cd7456b40d58c18b0bcb6989401f447e12b240b87c386c8385b89275ed26b241e4912a95ef00e2e9d87a50a283a08caad9b0f04d094aeb46c6cb8
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/data-integrity@npm:2.5.0":
+  version: 2.5.0
+  resolution: "@digitalbazaar/data-integrity@npm:2.5.0"
+  dependencies:
+    base58-universal: "npm:^2.0.0"
+    base64url-universal: "npm:^2.0.0"
+    jsonld-signatures: "npm:^11.3.0"
+  checksum: 10c0/0080cbbd5425ef83e0ca3855fb8bc18f6d382a5f2aebba9a1dc7003dc6e066d2fd1ad95737f6ea36c3c8c2f696330316991aabb46d518420220487b8444086f5
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/di-sd-primitives@npm:^3.0.4":
+  version: 3.3.0
+  resolution: "@digitalbazaar/di-sd-primitives@npm:3.3.0"
+  dependencies:
+    base64url-universal: "npm:^2.0.0"
+    jsonld: "npm:^9.0.0"
+    klona: "npm:^2.0.6"
+    rdf-canonize: "npm:^5.0.0"
+  checksum: 10c0/75ca844284277eedeebb44a8b5053f5c0e538982829ff37d4b21e08e623f619cdf9f84fba988c41c3977a497732cb585a5229e23fd48a899ea561b5b233dd6d0
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/ecdsa-multikey@npm:^1.1.3, @digitalbazaar/ecdsa-multikey@npm:^1.6.0":
+  version: 1.8.0
+  resolution: "@digitalbazaar/ecdsa-multikey@npm:1.8.0"
+  dependencies:
+    base58-universal: "npm:^2.0.0"
+    base64url-universal: "npm:^2.0.0"
+  checksum: 10c0/cc57bf403f29915ed401cc2651299bf51aa7cc6d4f631fcda42c5293b7531f715fbe4e30ff52a180cdab0823c932d58a78ff6be660783a8539b3dc2496cf63f9
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/ecdsa-rdfc-2019-cryptosuite@npm:1.3.0":
+  version: 1.3.0
+  resolution: "@digitalbazaar/ecdsa-rdfc-2019-cryptosuite@npm:1.3.0"
+  dependencies:
+    "@digitalbazaar/ecdsa-multikey": "npm:^1.6.0"
+    jsonld: "npm:^9.0.0"
+    rdf-canonize: "npm:^5.0.0"
+  checksum: 10c0/e20b270a6f6689ad00ba789434d39785c39fc29d790647728a024d29533fe67e5d8099966505392e8824f101ff1ccec6f6298b3398a80b63183cf6806accfe20
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/ecdsa-sd-2023-cryptosuite@npm:3.4.1":
+  version: 3.4.1
+  resolution: "@digitalbazaar/ecdsa-sd-2023-cryptosuite@npm:3.4.1"
+  dependencies:
+    "@digitalbazaar/di-sd-primitives": "npm:^3.0.4"
+    "@digitalbazaar/ecdsa-multikey": "npm:^1.1.3"
+    base58-universal: "npm:^2.0.0"
+    base64url-universal: "npm:^2.0.0"
+    cborg: "npm:^4.0.5"
+    klona: "npm:^2.0.6"
+  checksum: 10c0/f472d4fc3f7a43cb5905c3c22d3322bf85b2cb6f290479b8501308547d6efe40c7274631c37561c475f2bc2aa530726e2d1d7e9cabad097213cff91167edee07
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/ed25519-multikey@npm:^1.0.0":
+  version: 1.3.1
+  resolution: "@digitalbazaar/ed25519-multikey@npm:1.3.1"
+  dependencies:
+    "@noble/ed25519": "npm:^1.6.0"
+    base58-universal: "npm:^2.0.0"
+    base64url-universal: "npm:^2.0.0"
+  checksum: 10c0/64ba121d5210c40f07794a033c0a1c2d5d37af0ffd253efa67fff64be3ee7ceeb5ed640ecd833bd98fac2d72e87a7848f37d7a802448d0b426f39ac7739fdd17
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/eddsa-rdfc-2022-cryptosuite@npm:1.3.0":
+  version: 1.3.0
+  resolution: "@digitalbazaar/eddsa-rdfc-2022-cryptosuite@npm:1.3.0"
+  dependencies:
+    "@digitalbazaar/ed25519-multikey": "npm:^1.0.0"
+    jsonld: "npm:^9.0.0"
+    rdf-canonize: "npm:^5.0.0"
+  checksum: 10c0/c97007f41b7182f69549105be9d6a7a947cfc2f331fcf19b3b7b2a994872d045762b3c6ac04c4189b24a45800899c1780056a1f2f5fe6e93c459a6f3f8d7199d
   languageName: node
   linkType: hard
 
@@ -4355,6 +4468,13 @@ __metadata:
     ky: "npm:^1.14.3"
     undici: "npm:^6.28.0"
   checksum: 10c0/9d5df4b01bf7901858be0d2c7d1c795174860ae2d7c916bf122708f1c1a5fda6a9a989458578bc5bc72fa9914becde08cc42f4e8c645d3f9d53f23110d5f4359
+  languageName: node
+  linkType: hard
+
+"@digitalbazaar/multikey-context@npm:2.0.1":
+  version: 2.0.1
+  resolution: "@digitalbazaar/multikey-context@npm:2.0.1"
+  checksum: 10c0/6c99874f3a291b4e6e0a3e7feba8a960ecbbf2af8bfa9f71754425fb354720f39de712d330c51393823c37ad5687615b55806e5e3c6ff28e8fd7a01b24e90ee2
   languageName: node
   linkType: hard
 
@@ -5655,6 +5775,13 @@ __metadata:
   dependencies:
     "@noble/hashes": "npm:2.5.0"
   checksum: 10c0/40d4349f301e8bb9c776c7fa2a4fdf585d24c1e06042a0c2ef5f30ce8f93b0b19d80b53f9db44a8aa6a1a6da643d589aabc5785cc640cb090c5d24bacea78d0c
+  languageName: node
+  linkType: hard
+
+"@noble/ed25519@npm:^1.6.0":
+  version: 1.7.5
+  resolution: "@noble/ed25519@npm:1.7.5"
+  checksum: 10c0/9ebcdf47e1cc986f270a82725ed4fdad1922fd63cca77f6bc0ba9575685db9cd73d45e66325fb62cc1d8a398010e953331b904961c1e9f18d170eebae783d5cb
   languageName: node
   linkType: hard
 
@@ -9043,10 +9170,33 @@ __metadata:
   languageName: node
   linkType: hard
 
+"base58-universal@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "base58-universal@npm:2.0.0"
+  checksum: 10c0/f21fd50904e1f2d083832e39269058ffbd95592ad27fc2acc53ad3d9d7eacfa82c4e655181e0fd8a817619f4c925a42baca877276dd73e755d30f52def748ab6
+  languageName: node
+  linkType: hard
+
 "base64-js@npm:^1.3.1, base64-js@npm:^1.5.1":
   version: 1.5.1
   resolution: "base64-js@npm:1.5.1"
   checksum: 10c0/f23823513b63173a001030fae4f2dabe283b99a9d324ade3ad3d148e218134676f1ee8568c877cd79ec1c53158dcf2d2ba527a97c606618928ba99dd930102bf
+  languageName: node
+  linkType: hard
+
+"base64url-universal@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "base64url-universal@npm:2.0.0"
+  dependencies:
+    base64url: "npm:^3.0.1"
+  checksum: 10c0/6143326c1b5011d987d410a7451fcacad33af9282f9e7d06a21e1d4d7ed9d884e6c09a8f0d178f6c9ef3b11f8cda10ece4c84768e43dc9cb4dc47d1b5056de40
+  languageName: node
+  linkType: hard
+
+"base64url@npm:^3.0.1":
+  version: 3.0.1
+  resolution: "base64url@npm:3.0.1"
+  checksum: 10c0/5ca9d6064e9440a2a45749558dddd2549ca439a305793d4f14a900b7256b5f4438ef1b7a494e1addc66ced5d20f5c010716d353ed267e4b769e6c78074991241
   languageName: node
   linkType: hard
 
@@ -9088,6 +9238,7 @@ __metadata:
     "@bifold/core": "npm:3.1.6"
     "@bifold/oca": "npm:3.1.6"
     "@bifold/react-hooks": "npm:3.1.6"
+    "@cognitive-proof/credo-cawg": "npm:0.5.0"
     "@credo-ts/anoncreds": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/askar": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/core": "npm:0.8.0-alpha-20261203095846"
@@ -9096,6 +9247,13 @@ __metadata:
     "@credo-ts/openid4vc": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/react-native": "npm:0.8.0-alpha-20261203095846"
     "@credo-ts/webvh": "npm:0.8.0-alpha-20261203095846"
+    "@digitalbazaar/credentials-context": "npm:3.2.0"
+    "@digitalbazaar/data-integrity": "npm:2.5.0"
+    "@digitalbazaar/data-integrity-context": "npm:2.0.1"
+    "@digitalbazaar/ecdsa-rdfc-2019-cryptosuite": "npm:1.3.0"
+    "@digitalbazaar/ecdsa-sd-2023-cryptosuite": "npm:3.4.1"
+    "@digitalbazaar/eddsa-rdfc-2022-cryptosuite": "npm:1.3.0"
+    "@digitalbazaar/multikey-context": "npm:2.0.1"
     "@expo/app-integrity": "npm:~57.0.1"
     "@formatjs/intl-datetimeformat": "npm:~6.18.2"
     "@formatjs/intl-displaynames": "npm:~6.8.13"
@@ -9107,6 +9265,8 @@ __metadata:
     "@formatjs/intl-relativetimeformat": "npm:~11.4.13"
     "@hyperledger/anoncreds-react-native": "npm:0.4.1-alpha-20260609124337"
     "@hyperledger/indy-vdr-react-native": "npm:0.3.1-dev.1"
+    "@noble/curves": "npm:^2.0.1"
+    "@noble/hashes": "npm:^2.0.1"
     "@openwallet-foundation/askar-react-native": "npm:0.6.1"
     "@react-native-async-storage/async-storage": "npm:~2.2.0"
     "@react-native-clipboard/clipboard": "npm:~1.16.3"
@@ -9140,8 +9300,10 @@ __metadata:
     expo-crypto: "npm:~57.0.1"
     expo-secure-store: "npm:*"
     i18next: "npm:~25.8.0"
+    jsonld-signatures: "npm:11.6.0"
     lodash.startcase: "npm:~4.4.0"
     moment: "npm:~2.29.4"
+    pako: "npm:^3.0.3"
     pod-install: "npm:~0.1.39"
     prettier: "npm:~3.4.2"
     query-string: "npm:~7.1.3"
@@ -9580,6 +9742,15 @@ __metadata:
     cbor-extract:
       optional: true
   checksum: 10c0/6b123d60dacfb956ec7b8d91de15e59e963a09f8d9f3a1b7a64ecf48d19c1288e7ef3e0c3feaa6f6acfa996c0aaa009bc05826729af15538accdff8fb8c9e03b
+  languageName: node
+  linkType: hard
+
+"cborg@npm:^4.0.5":
+  version: 4.5.8
+  resolution: "cborg@npm:4.5.8"
+  bin:
+    cborg: lib/bin.js
+  checksum: 10c0/9703fc3201aeb9814c6f27358f079f63bd2361bb946aae4fc82db3ea389418516251a2ea85a728839af887ff43fd67f9900353aae6daa0c0d8b1bc6f20addeb4
   languageName: node
   linkType: hard
 
@@ -14308,7 +14479,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"jsonld-signatures@npm:^11.6.0":
+"jsonld-signatures@npm:11.6.0, jsonld-signatures@npm:^11.3.0, jsonld-signatures@npm:^11.6.0":
   version: 11.6.0
   resolution: "jsonld-signatures@npm:11.6.0"
   dependencies:
@@ -14392,6 +14563,13 @@ __metadata:
   version: 4.1.5
   resolution: "kleur@npm:4.1.5"
   checksum: 10c0/e9de6cb49657b6fa70ba2d1448fd3d691a5c4370d8f7bbf1c2f64c24d461270f2117e1b0afe8cb3114f13bbd8e51de158c2a224953960331904e636a5e4c0f2a
+  languageName: node
+  linkType: hard
+
+"klona@npm:^2.0.6":
+  version: 2.0.6
+  resolution: "klona@npm:2.0.6"
+  checksum: 10c0/94eed2c6c2ce99f409df9186a96340558897b3e62a85afdc1ee39103954d2ebe1c1c4e9fe2b0952771771fa96d70055ede8b27962a7021406374fdb695fd4d01
   languageName: node
   linkType: hard
 

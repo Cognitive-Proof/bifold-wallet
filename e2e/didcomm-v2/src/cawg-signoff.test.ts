@@ -1,15 +1,17 @@
 // CAWG Sign-off 1.0: Bifold wallets (getAgentModules with DIDComm v2, behind a Coordinate Mediation 2.0 mediator)
-// against did-com-o-tron, in all three modes. Each wallet first gets a CAWG certificate from ca-example-cawg (CAWG
+// against did-com-o-tron, in four modes. Each wallet first gets a CAWG certificate from ca-example-cawg (CAWG
 // Certificate Enrollment), which issues under did-com-o-tron's test root.
 //
 // - direct: the person signs off on an uploaded image, with and without consent; consent for another email is
 //   refused; declining signs nothing.
 // - delegate (flow 2): the person grants did-com-o-tron a delegation; assets are signed under it (notices, also after
 //   the app restarts); the person revokes it; a second grant is revoked from did-com-o-tron's side.
-// - delegated (flow 3): the person grants a second wallet; that agent signs under it (countersigning the delegation
-//   once) and gives consent within it; a wallet without the agent's key refuses.
+// - accept and delegated (flow 3): the person grants a second wallet, which accepts the delegation before anything can
+//   be signed under it; that agent signs under it and gives consent within it; a wallet without the agent's key
+//   refuses both.
 //
-// Needs did-com-o-tron (`cargo run -p api`, http://127.0.0.1:8080 or DCT_ORIGIN) and the CA issuing under
+// Needs did-com-o-tron (`cargo run -p api`, http://127.0.0.1:8080 or DCT_ORIGIN) with a CRL of its root that is less
+// than a day old (pki/cawg-root.crl or CAWG_CRL_PATH), and the CA issuing under
 // did-com-o-tron's root (in ca-example-cawg, `CA_CERT=…/did-com-o-tron/pki/cawg-root.pem CA_KEY=…/cawg-root.key
 // cargo run`, http://localhost:4011 or CA_ORIGIN). Skipped otherwise. The image is did-com-o-tron's
 // fixtures/sample.jpg (a sibling checkout, or DCT_FIXTURE).
@@ -20,18 +22,20 @@ import { dirname, resolve } from 'node:path'
 import { after, before, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { type CawgCertificate, CertEnrollment } from '../../../packages/core/src/modules/cawg-cert-enroll'
 import {
+  type CawgCertificate,
   CawgSignoff,
+  CertEnrollment,
   findGrant,
   findGrants,
+  findSignedAssets,
   revokeGrant,
   SIGNOFF_GRANT_CHANGED_EVENT,
   SignoffError,
   type SignoffGrantChangedEvent,
   SignoffProblem,
   verifyProofs,
-} from '../../../packages/core/src/modules/cawg-signoff'
+} from '@cognitive-proof/credo-cawg'
 import {
   type Mediator,
   mediatorInvitationUrl,
@@ -102,9 +106,10 @@ async function enroll(wallet: Wallet, email: string, root: string): Promise<Cawg
     invitationUrl: url,
     email,
     acceptedRoots: [root],
+    trustedCas: [`did:web:${encodeURIComponent(new URL(CA).host)}`],
   })
   try {
-    const issued = await enrollment.submitCode(await emailedCode(email))
+    const issued = await enrollment.submitCode(await emailedCode(email), { matchesEmail: true })
     assert.equal(issued.step, 'issued')
     return (issued as { certificate: CawgCertificate }).certificate
   } finally {
@@ -201,6 +206,15 @@ describe(
         const view = await dct(`/api/sessions/${session}`)
         assert.equal(view.inspection?.validation_state, 'Trusted', JSON.stringify(view.inspection))
         assert.equal(view.inspection?.identities?.[0]?.emails?.[0], principalEmail)
+
+        // The wallet confirmed the identity assertion did-com-o-tron returned in ack, and kept a record of it.
+        if (outcome.status !== 'signed') return
+        assert.equal(outcome.signed.identityLabel, 'cawg.identity')
+        assert.equal(outcome.signed.manifestLabel, view.inspection?.active_manifest)
+        assert.deepEqual(outcome.signed.roles, request.role)
+        assert.ok(outcome.signed.referenced.includes('c2pa.hash.data'), 'the hard binding is covered')
+        const kept = await findSignedAssets(principal.context)
+        assert.equal(kept.find((s) => s.requestId === request.id)?.email, principalEmail)
       })
 
       test('with consent: the wallet checks the agreement and cosigns the consent', async () => {
@@ -324,19 +338,40 @@ describe(
     describe('delegated (flow 3)', () => {
       let grantId: string
 
+      /** The person approves a delegation to the agent's key; it then waits for the agent, whom `request` invites. */
+      async function grantToAgent() {
+        const form = { agent: agentCert.didKey, production: SHOOT, uses: ['editorial', 'archival'], days: 30 }
+        const { request_id, invitation } = await dct('/api/grants', form)
+        const exchange = await CawgSignoff.start(principal.context, { invitationUrl: invitation.invitation_url })
+        const granted = exchange.approve()
+        granted.catch(() => {}) // Seen by whoever awaits it, maybe later
+        for (let n = 0; n < 100; n++) {
+          const request = await dct(`/api/grant-requests/${request_id}`)
+          if (request.status === 'accepting') return { granted, request }
+          assert.notEqual(request.status, 'failed', JSON.stringify(request))
+          await new Promise((r) => setTimeout(r, 100))
+        }
+        throw new Error('did-com-o-tron never invited the agent')
+      }
+
       before(async () => {
-        const outcome = await (
-          await delegate(principal, {
-            agent: agentCert.didKey,
-            production: SHOOT,
-            uses: ['editorial', 'archival'],
-            days: 30,
-          })
-        ).approve()
+        const { granted, request } = await grantToAgent()
+        const early = signoff(agent, {
+          delegated: { grant_id: request.grant_id, production: SHOOT, uses: ['editorial'] },
+        })
+        await assert.rejects(early, /\/signoff: 4\d\d/, 'nobody signs under it before the agent accepts')
+
+        const invitationUrl = request.agent_invitation.invitation_url
+        const accepting = await CawgSignoff.start(agent.context, { invitationUrl })
+        assert.equal(accepting.mode, 'accept')
+        assert.equal((await accepting.approve()).status, 'accepted')
+
+        const outcome = await granted
         assert.equal(outcome.status, 'granted')
         if (outcome.status !== 'granted') return
         grantId = outcome.grant.grantId
         assert.equal((outcome.grant.credential.credentialSubject as Json).id, agentCert.didKey)
+        assert.deepEqual(await signers(principal, outcome.grant.credential), [principalCert.didKey, agentCert.didKey])
       })
 
       const delegated = (uses: string[], extra: Json = {}) => ({
@@ -344,7 +379,7 @@ describe(
         ...extra,
       })
 
-      test('the agent signs under the grant, twice, countersigning the delegation once', async () => {
+      test('the agent signs under the grant, twice, with the delegation as it accepted it', async () => {
         for (const round of [1, 2]) {
           const notice = grantChange(principal, 'notice', grantId)
           const { session, exchange } = await signoff(agent, delegated(['editorial']))
@@ -353,6 +388,8 @@ describe(
           const outcome = await exchange.approve()
           assert.equal(outcome.status, 'signed', `round ${round}`)
           assert.equal(outcome.status === 'signed' && outcome.grantId, grantId)
+          assert.equal(outcome.status === 'signed' && outcome.signed.principal, `mailto:${principalEmail}`)
+          assert.ok(outcome.status === 'signed' && outcome.signed.referenced.includes('cawg.delegation'))
           const view = await dct(`/api/sessions/${session}`)
           assert.equal(view.inspection?.validation_state, 'Trusted')
           assert.equal(view.delegation?.valid, true, JSON.stringify(view.delegation))
@@ -360,7 +397,7 @@ describe(
           const noticed = await notice
           assert.equal(noticed.notices.at(-1)?.agent, agentCert.didKey, 'the person was told the agent signed')
           const stored = await signers(principal, (await dct(`/api/grants/${grantId}`)).grant.credential)
-          assert.deepEqual(stored, [principalCert.didKey, agentCert.didKey], 'countersigned by the agent, once')
+          assert.deepEqual(stored, [principalCert.didKey, agentCert.didKey], 'the agent’s proof is still there once')
         }
       })
 
@@ -383,6 +420,18 @@ describe(
         assert.equal(view.consent?.valid, true, JSON.stringify(view.consent))
         assert.equal(view.delegation?.valid, true)
         await notice
+      })
+
+      test('a wallet without the agent’s key can’t accept the delegation', async () => {
+        const { granted, request } = await grantToAgent()
+        const invitationUrl = request.agent_invitation.invitation_url
+        await assert.rejects(CawgSignoff.start(imposter.context, { invitationUrl }), (error: unknown) => {
+          assert.ok(error instanceof SignoffError, String(error))
+          assert.equal(error.code, SignoffProblem.delegationInvalid)
+          assert.equal(error.refused, true)
+          return true
+        })
+        await assert.rejects(granted, SignoffError, 'the person hears that nothing came of it')
       })
 
       test('a wallet without the agent’s key refuses', async () => {

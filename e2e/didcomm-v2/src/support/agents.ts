@@ -19,6 +19,7 @@ import {
   type DidCommVersion,
   DidCommWsOutboundTransport,
 } from '@credo-ts/didcomm'
+import { CawgSignoffModule, CertEnrollModule } from '@cognitive-proof/credo-cawg'
 import { agentDependencies, DidCommHttpInboundTransport, DidCommWsInboundTransport } from '@credo-ts/node'
 import { anoncredsNodeJS } from '@hyperledger/anoncreds-nodejs'
 import { askarNodeJS } from '@openwallet-foundation/askar-nodejs'
@@ -186,15 +187,29 @@ export const newWalletSecret = (): WalletSecret => ({
   salt: 'e2e',
 })
 
+/** A CA or requester on this machine serves plain HTTP, while its did:web and status lists are at https URLs. */
+const localHttp = (url: string) => url.replace(/^https:(?=\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/, 'http:')
+
+const localFetch: typeof fetch = (input, init) => fetch(typeof input === 'string' ? localHttp(input) : input, init)
+
+/** did:web, also of a CA or requester on this machine: the CAWG modules resolve it over HTTPS only. */
+async function resolveLocalDid(did: string) {
+  const [, , host = '', ...path] = did.split(':').map(decodeURIComponent)
+  const res = await localFetch(`https://${host}/${path.join('/') || '.well-known'}/did.json`)
+  if (!res.ok) throw new Error(`${did} could not be resolved: ${res.status}`)
+  return res.json()
+}
+
 /**
  * The wallet: Bifold's getAgentModules and the transports and link secret that useBifoldAgentSetup adds.
- * One substitution: the AnonCreds registries. Bifold's Indy VDR registry would ask a real ledger, so the
- * shared registry answers for the did:indy:e2e:test namespace.
+ * Two substitutions: a did:web or status list on this machine is fetched over HTTP, and the AnonCreds registries.
+ * Bifold's Indy VDR registry would ask a real ledger, so the shared registry answers for the did:indy:e2e:test namespace.
  */
 export async function startWallet(options: {
   walletSecret: WalletSecret
   mediatorInvitationUrl: string
   enableDidCommV2: boolean
+  utopiaHosts?: Record<string, string>
   registry: SharedIndyRegistry
 }) {
   const modules = getAgentModules({
@@ -202,12 +217,19 @@ export async function startWallet(options: {
     indyNetworks: [],
     mediatorInvitationUrl: options.mediatorInvitationUrl,
     enableDidCommV2: options.enableDidCommV2,
+    utopiaHosts: options.utopiaHosts,
   })
   const agent = new Agent({
     config: { logger: logger(), autoUpdateStorageOnStartup: true },
-    dependencies: agentDependencies,
+    dependencies: { ...agentDependencies, fetch: localFetch },
     modules: {
       ...modules,
+      ...(options.enableDidCommV2
+        ? {
+            cawgCertEnroll: new CertEnrollModule({ trust: { resolveDid: resolveLocalDid } }),
+            cawgSignoff: new CawgSignoffModule({ trust: { resolveDid: resolveLocalDid } }),
+          }
+        : {}),
       anoncreds: new AnonCredsModule({ anoncreds: anoncredsNodeJS, registries: [options.registry] }),
     },
   })

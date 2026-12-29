@@ -30,6 +30,7 @@ export enum Screens {
   CawgCertEnroll = 'CAWG Certificate Enrollment',
   CawgSignoff = 'CAWG Sign-off',
   CawgSignoffGrants = 'CAWG Sign-off Grants',
+  UtopiaExchange = 'Utopia Exchange',
   ProofRequest = 'Proof Request',
   ProofRequestDetails = 'Proof Request Details',
   ProofRequestUsageHistory = 'Proof Request Usage History',
@@ -210,6 +211,7 @@ export type DeliveryStackParams = {
   }
   [Screens.CawgCertEnroll]: { invitationUrl: string }
   [Screens.CawgSignoff]: { invitationUrl: string }
+  [Screens.UtopiaExchange]: { invitationUrl: string }
   [Screens.MobileVerifierLoading]: { proofId: string; connectionId: string }
   [Screens.ProofDetails]: { recordId: string }
   [Screens.CredentialOffer]: { credentialId: string }

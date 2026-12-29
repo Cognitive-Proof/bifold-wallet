@@ -1,7 +1,8 @@
 // CAWG Sign-off: did-com-o-tron asks the person to sign off on an asset (direct), to let an agent sign for them
-// (delegate), or, when this wallet is that agent, to sign for its principal (delegated). The exchange and its checks
-// are CawgSignoff (modules/cawg-signoff); this screen shows what is asked, honestly and in full, and keeps the app
-// open until the requester acks: it answers only on the WebSocket the wallet opened.
+// (delegate), or, when this wallet is that agent, to take the delegation (accept) or sign for its principal
+// (delegated). The exchange and its checks are CawgSignoff (@cognitive-proof/credo-cawg); this screen shows what is
+// asked, honestly and in full, and keeps the app open until the requester acks: it answers only on the WebSocket the
+// wallet opened.
 import { useAgent } from '@bifold/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
@@ -17,26 +18,31 @@ import { useTheme } from '../contexts/theme'
 import {
   CawgSignoff as SignoffExchange,
   CawgSignoffModule,
+  registryUrls,
+  type SignoffMode,
   type SignoffOutcome,
   type SignoffStep,
   SignoffError,
-} from '../modules/cawg-signoff'
+} from '@cognitive-proof/credo-cawg'
 import { DeliveryStackParams, Screens } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 
 type CawgSignoffProps = StackScreenProps<DeliveryStackParams, Screens.CawgSignoff>
 
+/** An exchange this screen can show in full. The module refuses the others (`identify`, `cosign` and ZCAP delegations)
+ *  unless its `accept` option names them, which getAgentModules doesn't do. */
+type ShownExchange = SignoffExchange & { mode: Exclude<SignoffMode, 'identify' | 'cosign'> }
+
+const canShow = (exchange: SignoffExchange): exchange is ShownExchange =>
+  exchange.mode !== 'identify' && exchange.mode !== 'cosign' && !exchange.request.zcap
+
 type State =
   | { view: 'working'; message: string }
-  | { view: 'review'; exchange: SignoffExchange }
+  | { view: 'review'; exchange: ShownExchange }
   | { view: 'done'; outcome: SignoffOutcome }
   | { view: 'error'; title: string; message: string }
 
 type Json = Record<string, unknown>
-
-/** A did:web's domain, or the DID shortened. */
-export const requesterLabel = (did: string) =>
-  did.startsWith('did:web:') ? decodeURIComponent(did.slice('did:web:'.length).split(':')[0]) : shortDid(did)
 
 export const shortDid = (did: string) => (did.length > 32 ? `${did.slice(0, 20)}…${did.slice(-8)}` : did)
 
@@ -95,10 +101,16 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
     SignoffExchange.start(agent.context, { invitationUrl })
       .then((started) => {
         exchange.current = started
+        // Nobody may approve what isn't shown
+        if (!canShow(started)) {
+          started.cancel()
+          exchange.current = undefined
+          throw new Error(t('CawgSignoff.GenericError'))
+        }
         show({ view: 'review', exchange: started })
       })
       .catch(fail)
-  }, [agent, available, invitationUrl, show, fail])
+  }, [agent, available, invitationUrl, show, fail, t])
 
   // Leaving without answering ends the exchange
   useEffect(
@@ -115,6 +127,7 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
       signing: t('CawgSignoff.Signing'),
       'signature-sent': t('CawgSignoff.WaitingForAck'),
       'grant-sent': t('CawgSignoff.WaitingForAck'),
+      'acceptance-sent': t('CawgSignoff.WaitingForAck'),
     })[step]
 
   const approve = async () => {
@@ -180,7 +193,7 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
     </View>
   )
 
-  const review = (current: SignoffExchange) => {
+  const review = (current: ShownExchange) => {
     const request = current.request
     const consentSubject = (request.consent?.credentialSubject ?? {}) as Json
     const delegationSubject = (request.delegation?.credentialSubject ?? {}) as Json
@@ -192,6 +205,21 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
         principal: request.delegationRequest?.principal?.replace(/^mailto:/, ''),
         interpolation: { escapeValue: false },
       }),
+      accept: t('CawgSignoff.AcceptTitle', {
+        principal: request.delegationRequest?.principal?.replace(/^mailto:/, ''),
+        interpolation: { escapeValue: false },
+      }),
+    }[current.mode]
+    // The library checked that a `cawg.registry` assertion lists its registries
+    const covers = request.assertions.flatMap((a) => [
+      `${a.summary} (${a.label})`,
+      ...(a.label === 'cawg.registry' ? registryUrls(a.content).map((url) => `  ${url}`) : []),
+    ])
+    const approveLabel = {
+      direct: t('CawgSignoff.Approve'),
+      delegated: t('CawgSignoff.Approve'),
+      delegate: t('CawgSignoff.ApproveGrant'),
+      accept: t('CawgSignoff.ApproveAccept'),
     }[current.mode]
     return (
       <>
@@ -201,7 +229,7 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
         <ThemedText testID={testIdWithKey('CawgSignoffPurpose')}>{request.purpose}</ThemedText>
 
         <Section title={t('CawgSignoff.Requester')}>
-          <ThemedText testID={testIdWithKey('CawgSignoffRequester')}>{requesterLabel(request.requesterDid)}</ThemedText>
+          <ThemedText testID={testIdWithKey('CawgSignoffRequester')}>{current.requester}</ThemedText>
           <ThemedText variant="caption" style={styles.mono}>
             {request.requesterDid}
           </ThemedText>
@@ -220,12 +248,17 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
             {t('CawgSignoff.AssetHash', { hash: request.asset.sha256, interpolation: { escapeValue: false } })}
           </ThemedText>
         ) : null}
+        {request.asset && current.assurance === 'preview' ? (
+          <ThemedText variant="caption" testID={testIdWithKey('CawgSignoffPreview')}>
+            {t('CawgSignoff.PreviewOnly')}
+          </ThemedText>
+        ) : null}
 
         {request.assertions.length ? (
           <Section title={t('CawgSignoff.Assertions')}>
             <Lines
               testID={testIdWithKey('CawgSignoffAssertions')}
-              lines={request.assertions.map((a) => `${a.summary} (${a.label})`)}
+              lines={covers}
             />
           </Section>
         ) : null}
@@ -259,7 +292,7 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
                   ? [
                       `${t('CawgSignoff.Agent')}: ${shortDid(request.delegationRequest?.agent ?? '')}`,
                       `${t('CawgSignoff.From')}: ${formatDate(request.delegationRequest?.valid_from)}`,
-                      `${t('CawgSignoff.Until')}: ${formatDate(request.delegationRequest?.valid_until)}`,
+                      `${t('CawgSignoff.Until')}: ${formatDate(current.grantUsableUntil)}`,
                     ]
                   : [
                       `${t('CawgSignoff.Until')}: ${formatDate(String(request.delegation?.validUntil ?? ''))}`,
@@ -275,8 +308,8 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
         </Section>
 
         <Button
-          title={current.mode === 'delegate' ? t('CawgSignoff.ApproveGrant') : t('CawgSignoff.Approve')}
-          accessibilityLabel={current.mode === 'delegate' ? t('CawgSignoff.ApproveGrant') : t('CawgSignoff.Approve')}
+          title={approveLabel}
+          accessibilityLabel={approveLabel}
           testID={testIdWithKey('CawgSignoffApprove')}
           buttonType={ButtonType.Primary}
           onPress={approve}
@@ -315,6 +348,26 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
         />
       )
     }
+    if (done.status === 'pending') {
+      return (
+        <InfoBox
+          notificationType={InfoBoxType.Info}
+          title={t('CawgSignoff.PendingTitle')}
+          description={t('CawgSignoff.PendingDescription')}
+        />
+      )
+    }
+    if (done.status === 'accepted') {
+      return (
+        <InfoBox
+          notificationType={InfoBoxType.Success}
+          title={t('CawgSignoff.AcceptedTitle')}
+          description={t('CawgSignoff.AcceptedDescription')}
+        />
+      )
+    }
+    // The other outcomes are of requests that `canShow` keeps out
+    if (done.status !== 'signed') return null
     return (
       <InfoBox
         notificationType={InfoBoxType.Success}

@@ -1,3 +1,5 @@
+import { createContext } from 'react'
+
 const navigate = jest.fn()
 const dispatch = jest.fn()
 const replace = jest.fn()
@@ -22,6 +24,8 @@ const navigation = {
   isFocused: () => true,
   dispatch,
 }
+
+const NavigationContext = createContext(undefined)
 
 const useNavigation = () => {
   return navigation
@@ -49,4 +53,4 @@ const useFocusEffect = jest.fn((callback: () => void | (() => void)) => {
 })
 const createNavigatorFactory = jest.fn()
 
-export { useNavigation, useIsFocused, useRoute, useFocusEffect, createNavigatorFactory, CommonActions }
+export { NavigationContext, useNavigation, useIsFocused, useRoute, useFocusEffect, createNavigatorFactory, CommonActions }

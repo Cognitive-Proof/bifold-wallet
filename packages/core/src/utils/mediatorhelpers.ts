@@ -1,6 +1,12 @@
 import { Agent, AgentContext, JsonEncoder } from '@credo-ts/core'
 import { DidCommMediationRecipientService, DidCommMediationRecord } from '@credo-ts/didcomm'
 
+import { provisionRouteProofMediator, ROUTE_PROOF_MEDIATOR_GOAL_CODE } from '../modules/utopia-credentials/mediatorRoute'
+
+/** A Cognitive-Proof mediator: an out-of-band 2.0 invitation to request mediation (see mediatorRoute.ts) */
+const isRouteProofMediator = (invitation: { goalCode?: string; v2Invitation?: unknown }) =>
+  Boolean(invitation.v2Invitation) && invitation.goalCode === ROUTE_PROOF_MEDIATOR_GOAL_CODE
+
 export const isMediatorInvitation = async (agent: Agent, url: string): Promise<boolean> => {
   try {
     const invitation = await agent.modules.didcomm.oob.parseInvitation(url)
@@ -8,7 +14,7 @@ export const isMediatorInvitation = async (agent: Agent, url: string): Promise<b
       return false
     }
 
-    if (invitation.goalCode === 'aries.vc.mediate') {
+    if (invitation.goalCode === 'aries.vc.mediate' || isRouteProofMediator(invitation)) {
       agent.config.logger.info(`Invitation is a mediator invitation with goal code: ${invitation.goalCode}`)
       return true
     }
@@ -58,7 +64,9 @@ const provisionMediationRecordFromMediatorUrl = async (
     }
 
     const result = connection.isReady ? connection : await connections.returnWhenIsConnected(connection.id)
-    return mediationRecipient.provision(result)
+    return isRouteProofMediator(invitation)
+      ? provisionRouteProofMediator(agent, result)
+      : mediationRecipient.provision(result)
   } catch (error) {
     agent.config.logger.error(`Failed to provision the mediator from its URL: ${error}`)
     return

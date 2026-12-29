@@ -1,7 +1,10 @@
 // CAWG certificate enrollment: gets a signing certificate for the person's email from a certificate authority,
-// over DIDComm v2. The exchange is CertEnrollment (modules/cawg-cert-enroll); this screen asks for the email and
-// the emailed code, or shows the fingerprint to confirm on the CA's website, and keeps the app open meanwhile:
-// the CA answers only on the WebSocket the wallet opened.
+// over DIDComm v2. The exchange is CertEnrollment (@cognitive-proof/credo-cawg); this screen asks for the email,
+// whether to go on with the CA (which proved its domain), and the emailed code, or shows the fingerprint to confirm on
+// the CA's website. It keeps the app open meanwhile: the CA answers only on the WebSocket the wallet opened.
+//
+// The email with the code names the CA and the fingerprint of the key it is for. The person confirms that they are the
+// ones shown here before the code is sent: otherwise somebody else may be asking for a certificate with their address.
 import { useAgent } from '@bifold/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
@@ -10,6 +13,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, TextInput, View } from 'reac
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import Button, { ButtonType } from '../components/buttons/Button'
+import CheckBoxRow from '../components/inputs/CheckBoxRow'
 import InfoBox, { InfoBoxType } from '../components/misc/InfoBox'
 import { ThemedText } from '../components/texts/ThemedText'
 import { TOKENS, useServices } from '../container-api'
@@ -20,7 +24,7 @@ import {
   CertEnrollment,
   CertEnrollModule,
   type CertEnrollStep,
-} from '../modules/cawg-cert-enroll'
+} from '@cognitive-proof/credo-cawg'
 import { DeliveryStackParams, Screens } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 
@@ -29,10 +33,16 @@ type CawgCertEnrollProps = StackScreenProps<DeliveryStackParams, Screens.CawgCer
 type State =
   | { view: 'email' }
   | { view: 'working'; message: string }
-  | { view: 'code'; sentTo: string; retry?: string }
-  | { view: 'confirm'; fingerprint: string }
+  | { view: 'approve-ca'; ca: string }
+  | { view: 'code'; ca: string; fingerprint: string; sentTo: string; retry?: string }
+  | { view: 'confirm'; ca: string; fingerprint: string }
   | { view: 'issued'; certificate: CawgCertificate }
+  | { view: 'mismatch' }
   | { view: 'error'; message: string }
+
+/** A code as it is sent: the CA emails six digits, or 26 letters and digits (base32) after several requests. */
+export const cleanCode = (text: string) => text.replace(/[\s-]+/g, '').toUpperCase()
+export const isCode = (code: string) => /^(\d{6}|[A-Z2-7]{26})$/.test(code)
 
 const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) => {
   const { invitationUrl } = route.params
@@ -43,6 +53,7 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
   const [state, setState] = useState<State>({ view: 'email' })
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
+  const [matchesEmail, setMatchesEmail] = useState(false)
   const enrollment = useRef<CertEnrollment | undefined>(undefined)
   const mounted = useRef(true)
 
@@ -75,13 +86,21 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
 
   const showStep = useCallback(
     async (step: CertEnrollStep) => {
-      if (step.step === 'code') {
+      if (step.step === 'approve-ca') {
+        show({ view: 'approve-ca', ca: step.ca })
+      } else if (step.step === 'code') {
         setCode('')
-        show({ view: 'code', sentTo: step.sentTo, retry: step.retry })
+        show({
+          view: 'code',
+          ca: step.ca,
+          fingerprint: step.fingerprint,
+          sentTo: step.sentTo,
+          retry: step.retry,
+        })
       } else if (step.step === 'issued') {
         show({ view: 'issued', certificate: step.certificate })
       } else {
-        show({ view: 'confirm', fingerprint: step.fingerprint })
+        show({ view: 'confirm', ca: step.ca, fingerprint: step.fingerprint })
         // The person confirms on the website; the CA then sends the certificate
         const next = await enrollment.current!.waitForIssue()
         await showStep(next)
@@ -102,10 +121,42 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
     }
   }
 
+  const approveCa = async () => {
+    show({ view: 'working', message: t('CawgCertEnroll.Connecting') })
+    try {
+      await showStep(await enrollment.current!.approveCa())
+    } catch (error) {
+      fail(error)
+    }
+  }
+
+  /** Tells the CA that the person won't go on, and ends the exchange. */
+  const decline = async () => {
+    const current = enrollment.current
+    enrollment.current = undefined
+    try {
+      await current?.decline()
+    } catch (error) {
+      logger.warn(`CAWG enrollment: declining failed: ${error}`)
+    }
+    await current?.close().catch((error) => logger.warn(`CAWG enrollment: closing failed: ${error}`))
+  }
+
+  const declineCa = () => {
+    decline()
+    close()
+  }
+
+  const reportMismatch = () => {
+    decline()
+    show({ view: 'mismatch' })
+  }
+
   const submitCode = async () => {
+    if (!matchesEmail) return
     show({ view: 'working', message: t('CawgCertEnroll.Checking') })
     try {
-      await showStep(await enrollment.current!.submitCode(code))
+      await showStep(await enrollment.current!.submitCode(cleanCode(code), { matchesEmail: true }))
     } catch (error) {
       fail(error)
     }
@@ -123,20 +174,37 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
       color: ColorPalette.grayscale.black,
       padding: 12,
     },
-    codeInput: { fontSize: 28, letterSpacing: 8, textAlign: 'center' },
+    codeInput: { fontSize: 24, letterSpacing: 2, textAlign: 'center' },
     fingerprintBox: {
-      alignSelf: 'center',
+      gap: 8,
       borderWidth: 2,
       borderColor: ColorPalette.brand.primary,
       borderRadius: 8,
-      paddingVertical: 20,
-      paddingHorizontal: 24,
+      padding: 16,
     },
-    fingerprint: { fontSize: 40, fontWeight: 'bold', letterSpacing: 4, fontFamily: 'monospace' },
+    fingerprint: { fontSize: 22, fontWeight: 'bold', fontFamily: 'monospace' },
     centered: { alignItems: 'center', gap: 16, paddingVertical: 24 },
   })
 
   const close = () => navigation.getParent()?.goBack()
+
+  /** The CA's domain and the fingerprint of this wallet's key: what the email and the CA's website must show too. */
+  const identity = (ca: string, fingerprint: string) => (
+    <View style={styles.fingerprintBox}>
+      <ThemedText variant="labelTitle">{t('CawgCertEnroll.Authority')}</ThemedText>
+      <ThemedText variant="bold" testID={testIdWithKey('CawgAuthority')}>
+        {ca}
+      </ThemedText>
+      <ThemedText variant="labelTitle">{t('CawgCertEnroll.Fingerprint')}</ThemedText>
+      <ThemedText
+        style={styles.fingerprint}
+        accessibilityLabel={fingerprint.split('').join(' ')}
+        testID={testIdWithKey('CawgFingerprint')}
+      >
+        {fingerprint}
+      </ThemedText>
+    </View>
+  )
 
   const body = () => {
     if (!available) {
@@ -192,6 +260,30 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
             <ThemedText>{state.message}</ThemedText>
           </View>
         )
+      case 'approve-ca':
+        return (
+          <>
+            <ThemedText variant="headingThree">{t('CawgCertEnroll.ApproveTitle')}</ThemedText>
+            <ThemedText variant="headingFour" testID={testIdWithKey('CawgAuthority')}>
+              {state.ca}
+            </ThemedText>
+            <ThemedText>{t('CawgCertEnroll.ApproveDescription')}</ThemedText>
+            <Button
+              title={t('CawgCertEnroll.Approve')}
+              accessibilityLabel={t('CawgCertEnroll.Approve')}
+              testID={testIdWithKey('CawgApproveCa')}
+              buttonType={ButtonType.Primary}
+              onPress={approveCa}
+            />
+            <Button
+              title={t('CawgCertEnroll.DontContinue')}
+              accessibilityLabel={t('CawgCertEnroll.DontContinue')}
+              testID={testIdWithKey('CawgDeclineCa')}
+              buttonType={ButtonType.Secondary}
+              onPress={declineCa}
+            />
+          </>
+        )
       case 'code':
         return (
           <>
@@ -206,15 +298,23 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
                 description={state.retry}
               />
             ) : null}
+            {identity(state.ca, state.fingerprint)}
+            <CheckBoxRow
+              title={t('CawgCertEnroll.Matches')}
+              accessibilityLabel={t('CawgCertEnroll.Matches')}
+              testID={testIdWithKey('CawgMatchesEmail')}
+              checked={matchesEmail}
+              onPress={() => setMatchesEmail((checked) => !checked)}
+            />
             <TextInput
               testID={testIdWithKey('CawgCode')}
               accessibilityLabel={t('CawgCertEnroll.CodeLabel')}
               style={[styles.input, styles.codeInput]}
               value={code}
-              onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, 6))}
-              keyboardType="number-pad"
+              onChangeText={setCode}
+              autoCapitalize="characters"
+              autoCorrect={false}
               textContentType="oneTimeCode"
-              maxLength={6}
             />
             <Button
               title={t('CawgCertEnroll.Submit')}
@@ -222,7 +322,14 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
               testID={testIdWithKey('CawgSubmitCode')}
               buttonType={ButtonType.Primary}
               onPress={submitCode}
-              disabled={code.length !== 6}
+              disabled={!matchesEmail || !isCode(cleanCode(code))}
+            />
+            <Button
+              title={t('CawgCertEnroll.DoesNotMatch')}
+              accessibilityLabel={t('CawgCertEnroll.DoesNotMatch')}
+              testID={testIdWithKey('CawgDoesNotMatch')}
+              buttonType={ButtonType.Secondary}
+              onPress={reportMismatch}
             />
           </>
         )
@@ -231,11 +338,7 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
           <>
             <ThemedText variant="headingThree">{t('CawgCertEnroll.ConfirmTitle')}</ThemedText>
             <ThemedText>{t('CawgCertEnroll.ConfirmDescription')}</ThemedText>
-            <View style={styles.fingerprintBox} accessible accessibilityLabel={state.fingerprint.split('').join(' ')}>
-              <ThemedText style={styles.fingerprint} testID={testIdWithKey('CawgFingerprint')}>
-                {state.fingerprint}
-              </ThemedText>
-            </View>
+            {identity(state.ca, state.fingerprint)}
             <View style={styles.centered}>
               <ActivityIndicator color={ColorPalette.brand.primary} />
               <ThemedText variant="caption">{t('CawgCertEnroll.Waiting')}</ThemedText>
@@ -263,6 +366,14 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
             />
           </>
         )
+      case 'mismatch':
+        return (
+          <InfoBox
+            notificationType={InfoBoxType.Warn}
+            title={t('CawgCertEnroll.MismatchTitle')}
+            description={t('CawgCertEnroll.MismatchDescription')}
+          />
+        )
       case 'error':
         return (
           <>
@@ -281,7 +392,7 @@ const CawgCertEnroll: React.FC<CawgCertEnrollProps> = ({ navigation, route }) =>
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {body()}
-        {state.view !== 'issued' ? (
+        {state.view !== 'issued' && state.view !== 'approve-ca' ? (
           <Button
             title={t('Global.Cancel')}
             accessibilityLabel={t('Global.Cancel')}

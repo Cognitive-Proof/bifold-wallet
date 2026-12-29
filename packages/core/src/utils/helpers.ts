@@ -55,8 +55,8 @@ import { getEffectiveCredentialName } from './credential'
 import { connectFromInvitation } from './invitations'
 import { isOpenIdCredentialOffer, isOpenIdPresentationRequest } from './parsers'
 import { isMediatorInvitation } from './mediatorhelpers'
-import { isCertEnrollInvitationUrl } from '../modules/cawg-cert-enroll/protocol'
-import { isSignoffInvitationUrl } from '../modules/cawg-signoff/protocol'
+import { isCredentialExchangeInvitationUrl } from '../modules/utopia-credentials/protocol'
+import { isCertEnrollInvitationUrl, isSignoffInvitationUrl } from '@cognitive-proof/credo-cawg'
 import { TFunction } from 'i18next'
 
 export { parsedCredDefNameFromCredential } from './cred-def'
@@ -1141,6 +1141,16 @@ export const connectFromScanOrDeepLink = async (
     if (isSignoffInvitationUrl(uri)) {
       navigation.navigate(Stacks.ConnectionStack as any, {
         screen: Screens.CawgSignoff,
+        params: { invitationUrl: uri.trim() },
+      })
+
+      return
+    }
+
+    // A DIDComm v2 invitation to receive or show a credential. The screen hands other formats to Screens.Connection.
+    if (isCredentialExchangeInvitationUrl(uri)) {
+      navigation.navigate(Stacks.ConnectionStack as any, {
+        screen: Screens.UtopiaExchange,
         params: { invitationUrl: uri.trim() },
       })
 

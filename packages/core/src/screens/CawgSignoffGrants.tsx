@@ -1,5 +1,6 @@
-// The delegations this wallet granted under CAWG Sign-off: who may sign for the person, for what and until when, what
-// was signed under each grant (did-com-o-tron's notices), and a way to revoke a grant.
+// What this wallet signed under CAWG Sign-off (each identity assertion it confirmed), and the delegations it granted:
+// who may sign for the person, for what and until when, what was signed under each grant (did-com-o-tron's notices),
+// and a way to revoke a grant.
 import { useAgent } from '@bifold/react-hooks'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,11 +15,13 @@ import { useTheme } from '../contexts/theme'
 import {
   CawgSignoffModule,
   findGrants,
+  findSignedAssets,
   revokeGrant,
   SIGNOFF_GRANT_CHANGED_EVENT,
   type SignoffGrant,
   type SignoffGrantChangedEvent,
-} from '../modules/cawg-signoff'
+  type SignedAsset,
+} from '@cognitive-proof/credo-cawg'
 import { testIdWithKey } from '../utils/testable'
 import { shortDid } from './CawgSignoff'
 
@@ -30,6 +33,7 @@ const CawgSignoffGrants: React.FC = () => {
   const { ColorPalette } = useTheme()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [grants, setGrants] = useState<SignoffGrant[] | undefined>(undefined)
+  const [signed, setSigned] = useState<SignedAsset[]>([])
   const [revoking, setRevoking] = useState<string | undefined>(undefined)
   const [error, setError] = useState<string | undefined>(undefined)
 
@@ -40,6 +44,7 @@ const CawgSignoffGrants: React.FC = () => {
   const load = useCallback(async () => {
     if (!agent || !available) return
     setGrants(await findGrants(agent.context))
+    setSigned(await findSignedAssets(agent.context))
   }, [agent, available])
 
   useEffect(() => {
@@ -89,8 +94,44 @@ const CawgSignoffGrants: React.FC = () => {
           })
         : t('CawgSignoff.RevokedByYou', { date: formatDate(grant.revokedAt), interpolation: { escapeValue: false } })
     }
+    if (grant.status === 'pending') return t('CawgSignoff.Pending')
+    if (grant.status === 'failed') return t('CawgSignoff.Failed')
     return Date.parse(grant.validUntil) < Date.now() ? t('CawgSignoff.Expired') : t('CawgSignoff.Active')
   }
+
+  const signedCard = (s: SignedAsset) => (
+    <View key={s.requestId} style={styles.card} testID={testIdWithKey(`CawgSigned-${s.requestId}`)}>
+      <ThemedText variant="bold">{s.purpose}</ThemedText>
+      <ThemedText variant="caption">
+        {t('CawgSignoff.Requester')}: {shortDid(s.requesterDid)}
+      </ThemedText>
+      {s.principal ? (
+        <ThemedText variant="caption">
+          {t('CawgSignoff.Principal')}: {s.principal}
+        </ThemedText>
+      ) : null}
+      <ThemedText variant="caption">
+        {t('CawgSignoff.SigningAs')}: {s.email}
+      </ThemedText>
+      <ThemedText variant="caption">
+        {t('CawgSignoff.SignedCovers', {
+          label: s.identityLabel,
+          covers: s.referenced.join(', '),
+          interpolation: { escapeValue: false },
+        })}
+      </ThemedText>
+      {s.roles.length ? (
+        <ThemedText variant="caption">
+          {t('CawgSignoff.Roles')}: {s.roles.join(', ')}
+        </ThemedText>
+      ) : null}
+      <ThemedText variant="caption">{formatDate(s.signedAt)}</ThemedText>
+      {s.manifestLabel ? <ThemedText variant="caption">{s.manifestLabel}</ThemedText> : null}
+      <ThemedText variant="labelSubtitle" testID={testIdWithKey('CawgSignedStatus')}>
+        {t('CawgSignoff.Confirmed')}
+      </ThemedText>
+    </View>
+  )
 
   const card = (grant: SignoffGrant) => (
     <View key={grant.grantId} style={styles.card} testID={testIdWithKey(`CawgGrant-${grant.grantId}`)}>
@@ -149,8 +190,14 @@ const CawgSignoffGrants: React.FC = () => {
         </View>
       )
     }
-    if (!grants.length) return <ThemedText>{t('CawgSignoff.NoGrants')}</ThemedText>
-    return grants.map(card)
+    return (
+      <>
+        <ThemedText variant="headingFour">{t('CawgSignoff.SignedSection')}</ThemedText>
+        {signed.length ? signed.map(signedCard) : <ThemedText>{t('CawgSignoff.NoSigned')}</ThemedText>}
+        <ThemedText variant="headingFour">{t('CawgSignoff.GrantsSection')}</ThemedText>
+        {grants.length ? grants.map(card) : <ThemedText>{t('CawgSignoff.NoGrants')}</ThemedText>}
+      </>
+    )
   }
 
   return (
