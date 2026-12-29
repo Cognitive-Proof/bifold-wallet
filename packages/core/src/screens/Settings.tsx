@@ -42,10 +42,10 @@ const Settings: React.FC<SettingsProps> = ({ navigation }) => {
   }
   const { incrementDeveloperMenuCounter } = useDeveloperMode(onDevModeTriggered)
   const { SettingsTheme, TextTheme, ColorPalette, Assets, maxFontSizeMultiplier } = useTheme()
-  const [{ settings, enableTours, enablePushNotifications, disableContactsInSettings, customAutoLockTimes }, historyEnabled] = useServices([
-    TOKENS.CONFIG,
-    TOKENS.HISTORY_ENABLED,
-  ])
+  const [
+    { settings, enableTours, enablePushNotifications, disableContactsInSettings, customAutoLockTimes, enableDidCommV2 },
+    historyEnabled,
+  ] = useServices([TOKENS.CONFIG, TOKENS.HISTORY_ENABLED])
   const defaultAutoLockoutTime = customAutoLockTimes?.default?.time ?? defaultAutoLockTime
   const autoLockTime = store.preferences?.autoLockTime ?? defaultAutoLockoutTime
   const { fontScale } = useWindowDimensions()
@@ -121,6 +121,17 @@ const Settings: React.FC<SettingsProps> = ({ navigation }) => {
           onPress: () => navigation.getParent()?.navigate(Stacks.ContactStack, { screen: Screens.WhatAreContacts }),
           value: undefined,
         },
+        // CAWG Sign-off delegations need DIDComm v2
+        ...((store.preferences.enableDidCommV2 ?? enableDidCommV2 ?? false)
+          ? [
+              {
+                title: t('CawgSignoff.GrantsTitle'),
+                accessibilityLabel: t('CawgSignoff.GrantsTitle'),
+                testID: testIdWithKey('CawgSignoffGrants'),
+                onPress: () => navigation.navigate(Screens.CawgSignoffGrants),
+              },
+            ]
+          : []),
       ],
     },
     {
@@ -152,7 +163,9 @@ const Settings: React.FC<SettingsProps> = ({ navigation }) => {
         {
           title: t('Settings.AutoLockTime'),
           value:
-            autoLockTime !== AutoLockTime.Never ? t('AutoLockTimes.Preview', { autoLockTime }) : t('AutoLockTimes.Never'),
+            autoLockTime !== AutoLockTime.Never
+              ? t('AutoLockTimes.Preview', { autoLockTime })
+              : t('AutoLockTimes.Never'),
           accessibilityLabel: t('Settings.AutoLockTimeAccessibilityLabel', { autoLockTime }),
           testID: testIdWithKey('Lockout'),
           onPress: () => navigation.navigate(Screens.AutoLock),

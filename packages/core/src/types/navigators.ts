@@ -28,6 +28,8 @@ export enum Screens {
   OpenIDProofCredentialSelect = 'Open ID Proof Credential Select',
   OpenIDConnection = 'Open ID Connection',
   CawgCertEnroll = 'CAWG Certificate Enrollment',
+  CawgSignoff = 'CAWG Sign-off',
+  CawgSignoffGrants = 'CAWG Sign-off Grants',
   ProofRequest = 'Proof Request',
   ProofRequestDetails = 'Proof Request Details',
   ProofRequestUsageHistory = 'Proof Request Usage History',
@@ -165,6 +167,7 @@ export type ConnectStackParams = {
 }
 
 export type SettingStackParams = {
+  [Screens.CawgSignoffGrants]: undefined
   [Screens.RenameWallet]: undefined
   [Screens.Settings]: undefined
   [Screens.Language]: undefined
@@ -206,6 +209,7 @@ export type DeliveryStackParams = {
     openIDPresentationUri?: string
   }
   [Screens.CawgCertEnroll]: { invitationUrl: string }
+  [Screens.CawgSignoff]: { invitationUrl: string }
   [Screens.MobileVerifierLoading]: { proofId: string; connectionId: string }
   [Screens.ProofDetails]: { recordId: string }
   [Screens.CredentialOffer]: { credentialId: string }
