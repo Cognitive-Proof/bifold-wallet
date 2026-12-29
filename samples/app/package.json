@@ -24,7 +24,7 @@
     "@bifold/core": "3.1.6",
     "@bifold/oca": "3.1.6",
     "@bifold/react-hooks": "3.1.6",
-    "@cognitive-proof/credo-cawg": "0.4.0",
+    "@cognitive-proof/credo-cawg": "0.5.0",
     "@credo-ts/anoncreds": "0.8.0-alpha-20261203095846",
     "@credo-ts/askar": "0.8.0-alpha-20261203095846",
     "@credo-ts/core": "0.8.0-alpha-20261203095846",

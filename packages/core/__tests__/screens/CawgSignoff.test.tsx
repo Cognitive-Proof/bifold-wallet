@@ -74,4 +74,14 @@ describe('CawgSignoff screen', () => {
     getByText(title)
     expect(queryByText('CawgSignoff.SignedTitle')).toBeNull()
   })
+
+  test.each([
+    ['identify', {}],
+    ['cosign', {}],
+    ['delegate', { zcap: { format: 'zcap' } }],
+  ])('%s: a request it cannot show in full cannot be approved', async (mode, request) => {
+    const { getByText, queryByTestId } = await open(mode, { status: 'identified' }, request)
+    getByText('CawgSignoff.ErrorTitle')
+    expect(queryByTestId(testIdWithKey('CawgSignoffApprove'))).toBeNull()
+  })
 })

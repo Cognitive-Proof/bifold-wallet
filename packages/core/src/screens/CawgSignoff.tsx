@@ -19,6 +19,7 @@ import {
   CawgSignoff as SignoffExchange,
   CawgSignoffModule,
   registryUrls,
+  type SignoffMode,
   type SignoffOutcome,
   type SignoffStep,
   SignoffError,
@@ -28,9 +29,16 @@ import { testIdWithKey } from '../utils/testable'
 
 type CawgSignoffProps = StackScreenProps<DeliveryStackParams, Screens.CawgSignoff>
 
+/** An exchange this screen can show in full. The module refuses the others (`identify`, `cosign` and ZCAP delegations)
+ *  unless its `accept` option names them, which getAgentModules doesn't do. */
+type ShownExchange = SignoffExchange & { mode: Exclude<SignoffMode, 'identify' | 'cosign'> }
+
+const canShow = (exchange: SignoffExchange): exchange is ShownExchange =>
+  exchange.mode !== 'identify' && exchange.mode !== 'cosign' && !exchange.request.zcap
+
 type State =
   | { view: 'working'; message: string }
-  | { view: 'review'; exchange: SignoffExchange }
+  | { view: 'review'; exchange: ShownExchange }
   | { view: 'done'; outcome: SignoffOutcome }
   | { view: 'error'; title: string; message: string }
 
@@ -93,10 +101,16 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
     SignoffExchange.start(agent.context, { invitationUrl })
       .then((started) => {
         exchange.current = started
+        // Nobody may approve what isn't shown
+        if (!canShow(started)) {
+          started.cancel()
+          exchange.current = undefined
+          throw new Error(t('CawgSignoff.GenericError'))
+        }
         show({ view: 'review', exchange: started })
       })
       .catch(fail)
-  }, [agent, available, invitationUrl, show, fail])
+  }, [agent, available, invitationUrl, show, fail, t])
 
   // Leaving without answering ends the exchange
   useEffect(
@@ -179,7 +193,7 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
     </View>
   )
 
-  const review = (current: SignoffExchange) => {
+  const review = (current: ShownExchange) => {
     const request = current.request
     const consentSubject = (request.consent?.credentialSubject ?? {}) as Json
     const delegationSubject = (request.delegation?.credentialSubject ?? {}) as Json
@@ -352,6 +366,8 @@ const CawgSignoff: React.FC<CawgSignoffProps> = ({ navigation, route }) => {
         />
       )
     }
+    // The other outcomes are of requests that `canShow` keeps out
+    if (done.status !== 'signed') return null
     return (
       <InfoBox
         notificationType={InfoBoxType.Success}
