@@ -187,19 +187,23 @@ export const newWalletSecret = (): WalletSecret => ({
   salt: 'e2e',
 })
 
-/** did:web over plain HTTP, for a CA or requester on this machine: the CAWG modules resolve it over HTTPS only. */
+/** A CA or requester on this machine serves plain HTTP, while its did:web and status lists are at https URLs. */
+const localHttp = (url: string) => url.replace(/^https:(?=\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/, 'http:')
+
+const localFetch: typeof fetch = (input, init) => fetch(typeof input === 'string' ? localHttp(input) : input, init)
+
+/** did:web, also of a CA or requester on this machine: the CAWG modules resolve it over HTTPS only. */
 async function resolveLocalDid(did: string) {
-  const host = decodeURIComponent(did.split(':')[2] ?? '')
-  const scheme = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? 'http' : 'https'
-  const res = await fetch(`${scheme}://${host}/.well-known/did.json`)
+  const [, , host = '', ...path] = did.split(':').map(decodeURIComponent)
+  const res = await localFetch(`https://${host}/${path.join('/') || '.well-known'}/did.json`)
   if (!res.ok) throw new Error(`${did} could not be resolved: ${res.status}`)
   return res.json()
 }
 
 /**
  * The wallet: Bifold's getAgentModules and the transports and link secret that useBifoldAgentSetup adds.
- * Two substitutions: the CAWG modules resolve a did:web on this machine over HTTP, and the AnonCreds registries. Bifold's Indy VDR registry would ask a real ledger, so the
- * shared registry answers for the did:indy:e2e:test namespace.
+ * Two substitutions: a did:web or status list on this machine is fetched over HTTP, and the AnonCreds registries.
+ * Bifold's Indy VDR registry would ask a real ledger, so the shared registry answers for the did:indy:e2e:test namespace.
  */
 export async function startWallet(options: {
   walletSecret: WalletSecret
@@ -217,7 +221,7 @@ export async function startWallet(options: {
   })
   const agent = new Agent({
     config: { logger: logger(), autoUpdateStorageOnStartup: true },
-    dependencies: agentDependencies,
+    dependencies: { ...agentDependencies, fetch: localFetch },
     modules: {
       ...modules,
       ...(options.enableDidCommV2
