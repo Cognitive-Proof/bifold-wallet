@@ -2,14 +2,18 @@
 import { RepositoryEventTypes } from '@credo-ts/core'
 import { DidCommConnectionRecord } from '@credo-ts/didcomm'
 import { act, render, waitFor } from '@testing-library/react-native'
-import React from 'react'
+import React, { type ComponentType, type PropsWithChildren } from 'react'
 import { Text } from 'react-native'
 import { filter, map, Subject } from 'rxjs'
 
-import ConnectionProvider, { useConnections } from '../../../react-hooks/src/ConnectionProvider'
-
 // The provider's source resolves React from the repository root, the renderer from this package: make them one copy
 jest.mock('../../../../node_modules/react', () => jest.requireActual('react'))
+
+// Not a static import: the build's type definitions would then include that package, and end up in another folder
+const { default: ConnectionProvider, useConnections } = jest.requireActual<{
+  default: ComponentType<PropsWithChildren<{ agent: never }>>
+  useConnections: () => { records: DidCommConnectionRecord[]; loading: boolean }
+}>('../../../react-hooks/src/ConnectionProvider')
 
 type Event = { type: string; payload: { record: unknown } }
 
